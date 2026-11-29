@@ -394,11 +394,12 @@ function openEdit(a){
   $('editMsg').textContent='';
 }
 
+
 $('save').onclick=async()=>{
   const fraction=Number($('fraction').value);
   const comment=$('comment').value.trim();
 
-  if(fraction===.5&&!comment){
+  if(fraction===0.5&&!comment){
     $('editMsg').textContent='Для половины дня укажите комментарий.';
     return;
   }
@@ -409,7 +410,9 @@ $('save').onclick=async()=>{
   }
 
   const payload={
-    employee_id:me.role==='admin'?$ ('employee').value:user.id,
+    employee_id:me.role==='admin'
+      ?$('employee').value
+      :user.id,
     absence_date:chosen,
     day_fraction:fraction,
     comment:comment||'',
@@ -420,16 +423,40 @@ $('save').onclick=async()=>{
   $('editMsg').textContent='Сохраняем...';
 
   try{
-    const q=editing
-      ?db.from('absences').update(payload).eq('id',editing.id)
-      :db.from('absences').insert({...payload,created_by:user.id});
+    let result;
 
-    const {error}=await q;
-    if(error) throw error;
+    if(editing){
+      result=await db
+        .from('absences')
+        .update(payload)
+        .eq('id',editing.id)
+        .select('id,employee_id,absence_date,day_fraction,comment')
+        .maybeSingle();
+    }else{
+      result=await db
+        .from('absences')
+        .insert({
+          ...payload,
+          created_by:user.id
+        })
+        .select('id')
+        .single();
+    }
+
+    if(result.error) throw result.error;
+
+    if(editing&&!result.data){
+      throw new Error(
+        'Запись не обновлена. Проверьте права UPDATE в политиках Supabase (RLS).'
+      );
+    }
 
     await refresh();
+
     $('editor').classList.add('hide');
+    editing=null;
     drawEntries();
+
   }catch(e){
     $('editMsg').textContent='Ошибка: '+e.message;
   }finally{
