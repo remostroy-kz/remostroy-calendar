@@ -1,83 +1,621 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#172b4d"><title>REMOSTROY — календарь</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#172b4d">
+<title>REMOSTROY — календарь</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f3f5f8;color:#182230;font:16px -apple-system,BlinkMacSystemFont,Arial}header{background:#172b4d;color:white;padding:22px}header b{font-size:22px}header small{display:block;margin-top:5px;color:#dce4ef}main{max-width:900px;margin:auto;padding:15px}.card{background:white;border:1px solid #e1e6ed;border-radius:13px;padding:16px;margin-bottom:14px}h2{font-size:18px;margin:0 0 14px}input,select,textarea,button{font:inherit}input,select,textarea{width:100%;padding:12px;border:1px solid #cbd3dd;border-radius:8px;margin:6px 0 12px;background:white}textarea{min-height:70px}button{border:0;border-radius:8px;padding:11px 14px;background:#172b4d;color:white;font-weight:600}button.alt{background:#edf1f6;color:#172b4d}button.orange{background:#f47b20}.muted{color:#697586;font-size:13px}.hide{display:none!important}.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.tabs{display:flex;gap:7px;margin-bottom:12px}.tabs button{flex:1}.tabs .on{background:#f47b20}.layout{display:grid;grid-template-columns:1fr;gap:12px}.month{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.grid div,.grid button{text-align:center;padding:10px 2px;font-size:13px}.grid .dow{color:#697586;font-weight:bold}.grid button{background:white;color:#172b4d;border:1px solid #e1e6ed;min-height:45px;padding:5px}.grid button.sel{outline:2px solid #f47b20}.dot{display:block;margin:3px auto 0;background:#f47b20;border-radius:50%;width:6px;height:6px}.entry{padding:10px 0;border-bottom:1px solid #e1e6ed}.pill{font-size:12px;color:#a94d00;background:#fff1e6;padding:3px 8px;border-radius:20px}@media(min-width:680px){.layout{grid-template-columns:1.1fr .9fr}}
-</style></head><body><header><b>REMOSTROY</b><small>Общий календарь отсутствий сотрудников</small></header><main>
-<section id="login" class="card"><h2>Вход по электронной почте</h2><p class="muted">Укажите рабочую почту — отправим ссылку для входа.</p><input id="email" type="email" placeholder="name@example.com"><button id="send" class="orange">Отправить ссылку</button><p id="loginMsg" class="muted"></p></section>
-<section id="app" class="hide"><div class="card row"><div><b id="who"></b><div id="role" class="muted"></div></div><button id="logout" class="alt">Выйти</button></div>
-<div class="tabs"><button id="tabCal" class="on">Календарь</button><button id="tabReport">Отчёт</button><button id="tabPeople" class="hide">Сотрудники</button></div>
-<div id="calendar" class="layout"><section class="card"><div class="month"><button id="prev" class="alt">‹</button><b id="month"></b><button id="next" class="alt">›</button></div><div id="days" class="grid"></div><p class="muted">Выберите дату, чтобы посмотреть или добавить отсутствие.</p></section><section class="card"><h2 id="dateTitle">Выберите дату</h2><div id="entries"></div><div id="editor" class="hide"><hr><h2 id="editTitle">Добавить отсутствие</h2><label class="muted">Сотрудник</label><select id="employee"></select><label class="muted">Продолжительность</label><select id="fraction"><option value="1">Полный день</option><option value=".5">Половина дня</option></select><label class="muted">Комментарий (обязателен для половины дня)</label><textarea id="comment"></textarea><div class="row"><button id="save" class="orange">Сохранить</button><button id="cancel" class="alt">Отмена</button></div><p id="editMsg" class="muted"></p></div></section></div>
-<section id="report" class="card hide"><h2>Отчёт за месяц</h2><input type="month" id="reportMonth"><button id="export" class="orange">Скачать CSV для Excel</button><p id="reportInfo" class="muted"></p></section>
-<section id="people" class="card hide">
-  <h2>Сотрудники</h2>
-  <h3>Пригласить нового сотрудника</h3>
-  <p class="muted">На почту сотрудника придёт ссылка для входа в календарь.</p>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f5f8;color:#182230;font:16px -apple-system,BlinkMacSystemFont,Arial}
+header{background:#172b4d;color:white;padding:22px}
+header b{font-size:22px}
+header small{display:block;margin-top:5px;color:#dce4ef}
+main{max-width:900px;margin:auto;padding:15px}
+.card{background:white;border:1px solid #e1e6ed;border-radius:13px;padding:16px;margin-bottom:14px}
+h2{font-size:18px;margin:0 0 14px}
+h3{font-size:16px}
+input,select,textarea,button{font:inherit}
+input,select,textarea{width:100%;padding:12px;border:1px solid #cbd3dd;border-radius:8px;margin:6px 0 12px;background:white}
+textarea{min-height:70px}
+button{border:0;border-radius:8px;padding:11px 14px;background:#172b4d;color:white;font-weight:600;cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.alt{background:#edf1f6;color:#172b4d}
+button.orange{background:#f47b20}
+.muted{color:#697586;font-size:13px}
+.hide{display:none!important}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1;min-width:0}
+.tabs{display:flex;gap:7px;margin-bottom:12px}
+.tabs button{flex:1}
+.tabs .on{background:#f47b20}
+.layout{display:grid;grid-template-columns:1fr;gap:12px}
+.month{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.grid div,.grid button{text-align:center;padding:10px 2px;font-size:13px}
+.grid .dow{color:#697586;font-weight:bold}
+.grid button{background:white;color:#172b4d;border:1px solid #e1e6ed;min-height:45px;padding:5px}
+.grid button.sel{outline:2px solid #f47b20}
+.dot{display:block;margin:3px auto 0;background:#f47b20;border-radius:50%;width:6px;height:6px}
+.entry{padding:10px 0;border-bottom:1px solid #e1e6ed}
+.pill{font-size:12px;color:#a94d00;background:#fff1e6;padding:3px 8px;border-radius:20px}
+@media(min-width:680px){.layout{grid-template-columns:1.1fr .9fr}}
+</style>
+</head>
 
-  <label class="muted">ФИО сотрудника</label>
-  <input id="inviteName" type="text" placeholder="Введите ФИО">
+<body>
+<header>
+<b>REMOSTROY</b>
+<small>Общий календарь отсутствий сотрудников</small>
+</header>
 
-  <label class="muted">Электронная почта</label>
-  <input id="inviteEmail" type="email" placeholder="name@example.com">
+<main>
 
-  <button id="inviteBtn" class="orange">Отправить приглашение</button>
-  <p id="inviteMsg" class="muted"></p>
-
-  <hr>
-  <h3>Список сотрудников</h3>
-  <div id="peopleList"></div>
+<section id="login" class="card">
+<h2>Вход по электронной почте</h2>
+<p class="muted">Укажите рабочую почту — отправим ссылку для входа.</p>
+<input id="email" type="email" placeholder="name@example.com">
+<button id="send" class="orange">Отправить ссылку</button>
+<p id="loginMsg" class="muted"></p>
 </section>
-</section></main>
+
+<section id="app" class="hide">
+
+<div class="card row">
+<div>
+<b id="who"></b>
+<div id="role" class="muted"></div>
+</div>
+<button id="logout" class="alt">Выйти</button>
+</div>
+
+<div class="tabs">
+<button id="tabCal" class="on">Календарь</button>
+<button id="tabReport">Отчёт</button>
+<button id="tabPeople" class="hide">Сотрудники</button>
+</div>
+
+<div id="calendar" class="layout">
+
+<section class="card">
+<div class="month">
+<button id="prev" class="alt">‹</button>
+<b id="month"></b>
+<button id="next" class="alt">›</button>
+</div>
+<div id="days" class="grid"></div>
+<p class="muted">Выберите дату, чтобы посмотреть или добавить отсутствие.</p>
+</section>
+
+<section class="card">
+<h2 id="dateTitle">Выберите дату</h2>
+<div id="entries"></div>
+
+<div id="editor" class="hide">
+<hr>
+<h2 id="editTitle">Добавить отсутствие</h2>
+
+<label class="muted">Сотрудник</label>
+<select id="employee"></select>
+
+<label class="muted">Продолжительность</label>
+<select id="fraction">
+<option value="1">Полный день</option>
+<option value=".5">Половина дня</option>
+</select>
+
+<label class="muted">Комментарий (обязателен для половины дня)</label>
+<textarea id="comment"></textarea>
+
+<div class="row">
+<button id="save" class="orange">Сохранить</button>
+<button id="cancel" class="alt">Отмена</button>
+</div>
+<p id="editMsg" class="muted"></p>
+</div>
+</section>
+
+</div>
+
+<section id="report" class="card hide">
+<h2>Отчёт за месяц</h2>
+<input type="month" id="reportMonth">
+<button id="export" class="orange">Скачать CSV для Excel</button>
+<p id="reportInfo" class="muted"></p>
+</section>
+
+<section id="people" class="card hide">
+<h2>Сотрудники</h2>
+
+<h3>Пригласить нового сотрудника</h3>
+<p class="muted">На почту сотрудника придёт ссылка для входа в календарь.</p>
+
+<label class="muted">ФИО сотрудника</label>
+<input id="inviteName" type="text" placeholder="Введите ФИО">
+
+<label class="muted">Электронная почта</label>
+<input id="inviteEmail" type="email" placeholder="name@example.com">
+
+<button id="inviteBtn" class="orange">Отправить приглашение</button>
+<p id="inviteMsg" class="muted"></p>
+
+<hr>
+<h3>Список сотрудников</h3>
+<div id="peopleList"></div>
+</section>
+
+</section>
+</main>
+
 <script>
 const SUPABASE_URL='https://ibkpiiebtremyferzivw.supabase.co';
 const SUPABASE_KEY='sb_publishable_sgtTyLc15fwiSq6DnThD9g_SQSW1La3';
+
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-const $=x=>document.getElementById(x),today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Almaty'});
-let user,me,staff=[],records=[],chosen='',editing=null,month=new Date();month.setDate(1);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const dateISO=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-$('send').onclick=async()=>{let email=$('email').value.trim();if(!email)return $('loginMsg').textContent='Введите почту';$('send').disabled=true;let{error}=await db.auth.signInWithOtp({email,options:{emailRedirectTo:'https://remostroy-kz.github.io/remostroy-calendar/'}});$('loginMsg').textContent=error?error.message:'Письмо отправлено. Откройте ссылку в этом браузере.';$('send').disabled=false};
-db.auth.onAuthStateChange((e,s)=>{if(s&&!me)load()});
-async function load(){let r=await db.auth.getUser();user=r.data.user;if(!user)return;let p=await db.from('profiles').select('id,full_name,role,is_active').eq('id',user.id).maybeSingle();if(p.error||!p.data||!p.data.is_active){await db.auth.signOut();$('loginMsg').textContent='Активный профиль не найден. Обратитесь к администратору.';return}me=p.data;$('login').classList.add('hide');$('app').classList.remove('hide');$('who').textContent=me.full_name||user.email;$('role').textContent=me.role==='admin'?'Администратор':'Сотрудник';if(me.role==='admin')$('tabPeople').classList.remove('hide');await refresh()}
-async function refresh(){let [p,a]=await Promise.all([db.from('profiles').select('id,full_name,role,is_active').eq('is_active',true).order('full_name'),db.from('absences').select('id,employee_id,absence_date,day_fraction,comment').order('absence_date')]);if(p.error||a.error){alert((p.error||a.error).message);return}staff=p.data||[];records=a.data||[];$('employee').innerHTML=staff.map(x=>`<option value="${x.id}">${esc(x.full_name||'Без имени')}</option>`).join('');draw();drawPeople();drawReport()}
-function draw(){let y=month.getFullYear(),m=month.getMonth(),start=(new Date(y,m,1).getDay()+6)%7,n=new Date(y,m+1,0).getDate();$('month').textContent=month.toLocaleDateString('ru-RU',{month:'long',year:'numeric'});let h=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(x=>`<div class="dow">${x}</div>`).join('');for(let i=0;i<42;i++){let d=i-start+1,dt=new Date(y,m,d),key=dateISO(dt),other=d<1||d>n,has=records.some(a=>a.absence_date===key);h+=`<button class="${key===chosen?'sel':''}" data-d="${key}" style="${other?'opacity:.35':''}">${dt.getDate()}${has?'<i class="dot"></i>':''}</button>`}$('days').innerHTML=h;$('days').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>choose(b.dataset.d))}
-function choose(d){chosen=d;editing=null;$('editor').classList.add('hide');$('dateTitle').textContent=new Date(d+'T12:00:00').toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});draw();drawEntries()}
-function drawEntries(){let list=records.filter(a=>a.absence_date===chosen);$('entries').innerHTML=list.length?list.map(a=>{let p=staff.find(x=>x.id===a.employee_id),allowed=me.role==='admin'||a.employee_id===user.id;return `<div class="entry"><b>${esc(p?.full_name||'Сотрудник')}</b> <span class="pill">${a.day_fraction===.5?'Половина дня':'Полный день'}</span><div class="muted">${esc(a.comment||'')}</div>${allowed?`<div class="row"><button class="alt" data-e="${a.id}">Изменить</button><button class="alt" data-x="${a.id}">Удалить</button></div>`:''}</div>`}).join(''):'<p class="muted">Записей нет.</p>';$('entries').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>openEdit(records.find(a=>a.id===b.dataset.e)));$('entries').querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>remove(b.dataset.x));if(me.role==='admin'||chosen>=today()){let b=document.createElement('button');b.className='orange';b.textContent='Добавить отсутствие';b.onclick=()=>openEdit(null);$('entries').append(b)}}
-function openEdit(a){editing=a||null;$('editor').classList.remove('hide');$('editTitle').textContent=a?'Изменить запись':'Добавить отсутствие';$('employee').disabled=me.role!=='admin';$('employee').value=a?a.employee_id:user.id;$('fraction').value=a?String(a.day_fraction):'1';$('comment').value=a?.comment||'';$('editMsg').textContent=''}
-$('save').onclick=async()=>{let fraction=Number($('fraction').value),comment=$('comment').value.trim();if(fraction===.5&&!comment)return $('editMsg').textContent='Для половины дня укажите комментарий.';let payload={employee_id:me.role==='admin'?$ ('employee').value:user.id,absence_date:chosen,day_fraction:fraction,comment:comment||'',updated_by:user.id};let q=editing?db.from('absences').update(payload).eq('id',editing.id):db.from('absences').insert({...payload,created_by:user.id});let{error}=await q;if(error)return $('editMsg').textContent='Ошибка: '+error.message;await refresh();$('editor').classList.add('hide');drawEntries()};
-$('cancel').onclick=()=>$('editor').classList.add('hide');
-async function remove(id){if(!confirm('Удалить запись?'))return;let{error}=await db.from('absences').delete().eq('id',id);if(error)alert(error.message);else{await refresh();drawEntries()}}
-$('prev').onclick=()=>{month.setMonth(month.getMonth()-1);draw()};$('next').onclick=()=>{month.setMonth(month.getMonth()+1);draw()};
-function drawPeople(){$('peopleList').innerHTML=staff.map(p=>`<div class="entry">${esc(p.full_name)} <span class="muted">${esc(p.role)}</span></div>`).join('')}
-function drawReport(){let m=$('reportMonth').value||today().slice(0,7),r=records.filter(a=>a.absence_date.startsWith(m));$('reportInfo').textContent=`Записей за ${m}: ${r.length}`;$('export').onclick=()=>{let rows=[['Сотрудник','Дата','Доля дня','Комментарий'],...r.map(a=>[staff.find(p=>p.id===a.employee_id)?.full_name||'Сотрудник',a.absence_date,a.day_fraction,a.comment||''])];let csv='\uFEFF'+rows.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n'),blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`REMOSTROY_${m}.csv`;a.click();URL.revokeObjectURL(a.href)}}
-$('reportMonth').value=today().slice(0,7);$('reportMonth').onchange=drawReport;
-function tab(v){$('calendar').classList.toggle('hide',v!=='cal');$('report').classList.toggle('hide',v!=='report');$('people').classList.toggle('hide',v!=='people');$('tabCal').classList.toggle('on',v==='cal');$('tabReport').classList.toggle('on',v==='report');$('tabPeople').classList.toggle('on',v==='people')}
-$('tabCal').onclick=()=>tab('cal');$('tabReport').onclick=()=>{tab('report');drawReport()};$('tabPeople').onclick=()=>tab('people');$('logout').onclick=()=>db.auth.signOut();if(location.hash.includes('access_token'))setTimeout(load,500);else db.auth.getSession().then(x=>{if(x.data.session)load()});
+const $=id=>document.getElementById(id);
+
+const today=()=>new Intl.DateTimeFormat('en-CA',{
+  timeZone:'Asia/Almaty',
+  year:'numeric',
+  month:'2-digit',
+  day:'2-digit'
+}).format(new Date());
+
+let user=null;
+let me=null;
+let staff=[];
+let records=[];
+let chosen='';
+let editing=null;
+let loading=false;
+let month=new Date();
+month.setDate(1);
+
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({
+  '&':'&amp;',
+  '<':'&lt;',
+  '>':'&gt;',
+  '"':'&quot;',
+  "'":'&#39;'
+}[c]));
+
+const dateISO=d=>
+  `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+
+async function sendLogin(){
+  const email=$('email').value.trim().toLowerCase();
+
+  if(!email){
+    $('loginMsg').textContent='Введите электронную почту.';
+    return;
+  }
+
+  $('send').disabled=true;
+  $('loginMsg').textContent='Отправляем письмо...';
+
+  try{
+    const {error}=await db.auth.signInWithOtp({
+      email,
+      options:{
+        emailRedirectTo:'https://remostroy-kz.github.io/remostroy-calendar/'
+      }
+    });
+
+    if(error) throw error;
+
+    $('loginMsg').textContent='Письмо отправлено. Откройте ссылку в этом браузере.';
+  }catch(e){
+    $('loginMsg').textContent='Ошибка: '+e.message;
+  }finally{
+    $('send').disabled=false;
+  }
+}
+
+$('send').onclick=sendLogin;
+
+async function load(){
+  if(loading) return;
+  loading=true;
+
+  try{
+    const {data,error}=await db.auth.getUser();
+
+    if(error) throw error;
+
+    user=data.user;
+
+    if(!user){
+      me=null;
+      $('app').classList.add('hide');
+      $('login').classList.remove('hide');
+      return;
+    }
+
+    const p=await db.from('profiles')
+      .select('id,full_name,role,is_active')
+      .eq('id',user.id)
+      .maybeSingle();
+
+    if(p.error) throw p.error;
+
+    if(!p.data || !p.data.is_active){
+      await db.auth.signOut();
+      $('loginMsg').textContent='Активный профиль не найден. Обратитесь к администратору.';
+      return;
+    }
+
+    me=p.data;
+
+    $('login').classList.add('hide');
+    $('app').classList.remove('hide');
+    $('who').textContent=me.full_name||user.email;
+    $('role').textContent=me.role==='admin'?'Администратор':'Сотрудник';
+
+    $('tabPeople').classList.toggle('hide',me.role!=='admin');
+
+    await refresh();
+  }catch(e){
+    $('loginMsg').textContent='Ошибка загрузки: '+e.message;
+  }finally{
+    loading=false;
+  }
+}
+
+async function refresh(){
+  const [p,a]=await Promise.all([
+    db.from('profiles')
+      .select('id,full_name,role,is_active')
+      .eq('is_active',true)
+      .order('full_name'),
+
+    db.from('absences')
+      .select('id,employee_id,absence_date,day_fraction,comment')
+      .order('absence_date')
+  ]);
+
+  if(p.error || a.error){
+    throw (p.error||a.error);
+  }
+
+  staff=p.data||[];
+  records=a.data||[];
+
+  $('employee').innerHTML=staff.map(x=>
+    `<option value="${esc(x.id)}">${esc(x.full_name||'Без имени')}</option>`
+  ).join('');
+
+  draw();
+  drawPeople();
+  drawReport();
+
+  if(chosen) drawEntries();
+}
+
+function draw(){
+  const y=month.getFullYear();
+  const m=month.getMonth();
+  const start=(new Date(y,m,1).getDay()+6)%7;
+  const n=new Date(y,m+1,0).getDate();
+
+  $('month').textContent=month.toLocaleDateString('ru-RU',{
+    month:'long',
+    year:'numeric'
+  });
+
+  let h=['Пн','Вт','Ср','Чт','Пт','Сб','Вс']
+    .map(x=>`<div class="dow">${x}</div>`).join('');
+
+  for(let i=0;i<42;i++){
+    const d=i-start+1;
+    const dt=new Date(y,m,d);
+    const key=dateISO(dt);
+    const other=d<1||d>n;
+    const has=records.some(a=>a.absence_date===key);
+
+    h+=`<button class="${key===chosen?'sel':''}"
+      data-d="${key}" style="${other?'opacity:.35':''}">
+      ${dt.getDate()}${has?'<i class="dot"></i>':''}
+    </button>`;
+  }
+
+  $('days').innerHTML=h;
+
+  $('days').querySelectorAll('[data-d]').forEach(b=>{
+    b.onclick=()=>choose(b.dataset.d);
+  });
+}
+
+function choose(d){
+  chosen=d;
+  editing=null;
+  $('editor').classList.add('hide');
+
+  $('dateTitle').textContent=new Date(d+'T12:00:00')
+    .toLocaleDateString('ru-RU',{
+      weekday:'long',
+      day:'numeric',
+      month:'long'
+    });
+
+  draw();
+  drawEntries();
+}
+
+function drawEntries(){
+  const list=records.filter(a=>a.absence_date===chosen);
+
+  $('entries').innerHTML=list.length
+    ?list.map(a=>{
+      const p=staff.find(x=>x.id===a.employee_id);
+      const allowed=me.role==='admin'||a.employee_id===user.id;
+
+      return `<div class="entry">
+        <b>${esc(p?.full_name||'Сотрудник')}</b>
+        <span class="pill">${Number(a.day_fraction)===.5?'Половина дня':'Полный день'}</span>
+        <div class="muted">${esc(a.comment||'')}</div>
+        ${allowed?`
+          <div class="row">
+            <button class="alt" data-e="${esc(a.id)}">Изменить</button>
+            <button class="alt" data-x="${esc(a.id)}">Удалить</button>
+          </div>`:''}
+      </div>`;
+    }).join('')
+    :'<p class="muted">Записей нет.</p>';
+
+  $('entries').querySelectorAll('[data-e]').forEach(b=>{
+    b.onclick=()=>openEdit(records.find(a=>a.id===b.dataset.e));
+  });
+
+  $('entries').querySelectorAll('[data-x]').forEach(b=>{
+    b.onclick=()=>remove(b.dataset.x);
+  });
+
+  if(me.role==='admin'||chosen>=today()){
+    const b=document.createElement('button');
+    b.className='orange';
+    b.textContent='Добавить отсутствие';
+    b.onclick=()=>openEdit(null);
+    $('entries').append(b);
+  }
+}
+
+function openEdit(a){
+  editing=a||null;
+  $('editor').classList.remove('hide');
+  $('editTitle').textContent=a?'Изменить запись':'Добавить отсутствие';
+
+  $('employee').disabled=me.role!=='admin';
+  $('employee').value=a?a.employee_id:user.id;
+
+  $('fraction').value=a?String(a.day_fraction):'1';
+  $('comment').value=a?.comment||'';
+  $('editMsg').textContent='';
+}
+
+$('save').onclick=async()=>{
+  const fraction=Number($('fraction').value);
+  const comment=$('comment').value.trim();
+
+  if(fraction===.5&&!comment){
+    $('editMsg').textContent='Для половины дня укажите комментарий.';
+    return;
+  }
+
+  if(me.role!=='admin'&&chosen<today()){
+    $('editMsg').textContent='Нельзя добавлять отсутствие задним числом.';
+    return;
+  }
+
+  const payload={
+    employee_id:me.role==='admin'?$ ('employee').value:user.id,
+    absence_date:chosen,
+    day_fraction:fraction,
+    comment:comment||'',
+    updated_by:user.id
+  };
+
+  $('save').disabled=true;
+  $('editMsg').textContent='Сохраняем...';
+
+  try{
+    const q=editing
+      ?db.from('absences').update(payload).eq('id',editing.id)
+      :db.from('absences').insert({...payload,created_by:user.id});
+
+    const {error}=await q;
+    if(error) throw error;
+
+    await refresh();
+    $('editor').classList.add('hide');
+    drawEntries();
+  }catch(e){
+    $('editMsg').textContent='Ошибка: '+e.message;
+  }finally{
+    $('save').disabled=false;
+  }
+};
+
+$('cancel').onclick=()=>{
+  $('editor').classList.add('hide');
+  editing=null;
+};
+
+async function remove(id){
+  if(!confirm('Удалить запись?')) return;
+
+  try{
+    const {error}=await db.from('absences').delete().eq('id',id);
+    if(error) throw error;
+
+    await refresh();
+    drawEntries();
+  }catch(e){
+    alert('Ошибка удаления: '+e.message);
+  }
+}
+
+$('prev').onclick=()=>{
+  month.setMonth(month.getMonth()-1);
+  draw();
+};
+
+$('next').onclick=()=>{
+  month.setMonth(month.getMonth()+1);
+  draw();
+};
+
+function drawPeople(){
+  $('peopleList').innerHTML=staff.map(p=>
+    `<div class="entry">
+      <b>${esc(p.full_name||'Без имени')}</b>
+      <span class="muted">${esc(p.role)}</span>
+    </div>`
+  ).join('');
+}
+
+function drawReport(){
+  const m=$('reportMonth').value||today().slice(0,7);
+  const r=records.filter(a=>a.absence_date.startsWith(m));
+
+  $('reportInfo').textContent=`Записей за ${m}: ${r.length}`;
+
+  $('export').onclick=()=>{
+    const rows=[
+      ['Сотрудник','Дата','Доля дня','Комментарий'],
+      ...r.map(a=>[
+        staff.find(p=>p.id===a.employee_id)?.full_name||'Сотрудник',
+        a.absence_date,
+        a.day_fraction,
+        a.comment||''
+      ])
+    ];
+
+    const csv='\uFEFF'+rows.map(row=>
+      row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')
+    ).join('\r\n');
+
+    const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+
+    a.href=url;
+    a.download=`REMOSTROY_${m}.csv`;
+    a.click();
+
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  };
+}
+
+$('reportMonth').value=today().slice(0,7);
+$('reportMonth').onchange=drawReport;
+
+function tab(v){
+  $('calendar').classList.toggle('hide',v!=='cal');
+  $('report').classList.toggle('hide',v!=='report');
+  $('people').classList.toggle('hide',v!=='people');
+
+  $('tabCal').classList.toggle('on',v==='cal');
+  $('tabReport').classList.toggle('on',v==='report');
+  $('tabPeople').classList.toggle('on',v==='people');
+}
+
+$('tabCal').onclick=()=>tab('cal');
+$('tabReport').onclick=()=>{
+  tab('report');
+  drawReport();
+};
+$('tabPeople').onclick=()=>{
+  if(me?.role==='admin') tab('people');
+};
+
+$('logout').onclick=async()=>{
+  await db.auth.signOut();
+  me=null;
+  user=null;
+  $('app').classList.add('hide');
+  $('login').classList.remove('hide');
+  $('loginMsg').textContent='Вы вышли из системы.';
+};
+
 $('inviteBtn').onclick=async()=>{
   const full_name=$('inviteName').value.trim();
-  const email=$('inviteEmail').value.trim();
+  const email=$('inviteEmail').value.trim().toLowerCase();
 
-  if(!full_name||!email){
-    $('inviteMsg').textContent='Укажите ФИО и электронную почту';
+  if(!full_name||!email||!email.includes('@')){
+    $('inviteMsg').textContent='Проверьте ФИО и электронную почту.';
     return;
   }
 
   $('inviteBtn').disabled=true;
-  $('inviteMsg').textContent='Отправляем приглашение...';
+  $('inviteMsg').textContent='Проверяем авторизацию...';
 
-  const {data,error}=await db.functions.invoke('hyper-processor',{
-    body:{full_name,email}
-  });
+  try{
+    if(me?.role!=='admin'){
+      throw new Error('Приглашать сотрудников может только администратор.');
+    }
 
-  $('inviteBtn').disabled=false;
+    const {data:sessionData,error:sessionError}=await db.auth.getSession();
 
-  if(error){
-    $('inviteMsg').textContent='Ошибка: '+error.message;
-    return;
+    if(sessionError||!sessionData.session){
+      throw new Error('Сессия истекла. Войдите в календарь заново.');
+    }
+
+    $('inviteMsg').textContent='Отправляем приглашение...';
+
+    const {data,error}=await db.functions.invoke('hyper-processor',{
+      body:{full_name,email},
+      headers:{
+        Authorization:'Bearer '+sessionData.session.access_token
+      }
+    });
+
+    if(error){
+      let message=error.message;
+
+      try{
+        const response=await error.context.json();
+        if(response.error) message=response.error;
+      }catch{}
+
+      throw new Error(message);
+    }
+
+    if(!data||!data.success){
+      throw new Error(data?.error||'Сервер не подтвердил приглашение.');
+    }
+
+    $('inviteMsg').textContent='Приглашение отправлено на '+email;
+    $('inviteName').value='';
+    $('inviteEmail').value='';
+
+    await refresh();
+
+  }catch(e){
+    $('inviteMsg').textContent='Ошибка: '+e.message;
+  }finally{
+    $('inviteBtn').disabled=false;
+  }
+};
+
+db.auth.onAuthStateChange((event,session)=>{
+  if(session&&!me){
+    setTimeout(load,0);
   }
 
-  $('inviteMsg').textContent=data?.message||'Приглашение отправлено';
-  $('inviteName').value='';
-  $('inviteEmail').value='';
-  await refresh();
-};
-</script></body></html>
+  if(!session){
+    me=null;
+    user=null;
+    $('app').classList.add('hide');
+    $('login').classList.remove('hide');
+  }
+});
+
+db.auth.getSession().then(({data})=>{
+  if(data.session) load();
+});
+
+</script>
+</body>
+</html>
