@@ -52,4 +52,32 @@ function drawReport(){let m=$('reportMonth').value||today().slice(0,7),r=records
 $('reportMonth').value=today().slice(0,7);$('reportMonth').onchange=drawReport;
 function tab(v){$('calendar').classList.toggle('hide',v!=='cal');$('report').classList.toggle('hide',v!=='report');$('people').classList.toggle('hide',v!=='people');$('tabCal').classList.toggle('on',v==='cal');$('tabReport').classList.toggle('on',v==='report');$('tabPeople').classList.toggle('on',v==='people')}
 $('tabCal').onclick=()=>tab('cal');$('tabReport').onclick=()=>{tab('report');drawReport()};$('tabPeople').onclick=()=>tab('people');$('logout').onclick=()=>db.auth.signOut();if(location.hash.includes('access_token'))setTimeout(load,500);else db.auth.getSession().then(x=>{if(x.data.session)load()});
+$('inviteBtn').onclick=async()=>{
+  const full_name=$('inviteName').value.trim();
+  const email=$('inviteEmail').value.trim();
+
+  if(!full_name||!email){
+    $('inviteMsg').textContent='Укажите ФИО и электронную почту';
+    return;
+  }
+
+  $('inviteBtn').disabled=true;
+  $('inviteMsg').textContent='Отправляем приглашение...';
+
+  const {data,error}=await db.functions.invoke('hyper-processor',{
+    body:{full_name,email}
+  });
+
+  $('inviteBtn').disabled=false;
+
+  if(error){
+    $('inviteMsg').textContent='Ошибка: '+error.message;
+    return;
+  }
+
+  $('inviteMsg').textContent=data?.message||'Приглашение отправлено';
+  $('inviteName').value='';
+  $('inviteEmail').value='';
+  await refresh();
+};
 </script></body></html>
