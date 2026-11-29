@@ -8,7 +8,25 @@
 <div class="tabs"><button id="tabCal" class="on">Календарь</button><button id="tabReport">Отчёт</button><button id="tabPeople" class="hide">Сотрудники</button></div>
 <div id="calendar" class="layout"><section class="card"><div class="month"><button id="prev" class="alt">‹</button><b id="month"></b><button id="next" class="alt">›</button></div><div id="days" class="grid"></div><p class="muted">Выберите дату, чтобы посмотреть или добавить отсутствие.</p></section><section class="card"><h2 id="dateTitle">Выберите дату</h2><div id="entries"></div><div id="editor" class="hide"><hr><h2 id="editTitle">Добавить отсутствие</h2><label class="muted">Сотрудник</label><select id="employee"></select><label class="muted">Продолжительность</label><select id="fraction"><option value="1">Полный день</option><option value=".5">Половина дня</option></select><label class="muted">Комментарий (обязателен для половины дня)</label><textarea id="comment"></textarea><div class="row"><button id="save" class="orange">Сохранить</button><button id="cancel" class="alt">Отмена</button></div><p id="editMsg" class="muted"></p></div></section></div>
 <section id="report" class="card hide"><h2>Отчёт за месяц</h2><input type="month" id="reportMonth"><button id="export" class="orange">Скачать CSV для Excel</button><p id="reportInfo" class="muted"></p></section>
-<section id="people" class="card hide"><h2>Сотрудники</h2><p class="muted">Список активных профилей. Приглашение новых сотрудников требует отдельной защищённой серверной настройки.</p><div id="peopleList"></div></section></section></main>
+<section id="people" class="card hide">
+  <h2>Сотрудники</h2>
+  <h3>Пригласить нового сотрудника</h3>
+  <p class="muted">На почту сотрудника придёт ссылка для входа в календарь.</p>
+
+  <label class="muted">ФИО сотрудника</label>
+  <input id="inviteName" type="text" placeholder="Введите ФИО">
+
+  <label class="muted">Электронная почта</label>
+  <input id="inviteEmail" type="email" placeholder="name@example.com">
+
+  <button id="inviteBtn" class="orange">Отправить приглашение</button>
+  <p id="inviteMsg" class="muted"></p>
+
+  <hr>
+  <h3>Список сотрудников</h3>
+  <div id="peopleList"></div>
+</section>
+</section></main>
 <script>
 const SUPABASE_URL='https://ibkpiiebtremyferzivw.supabase.co';
 const SUPABASE_KEY='sb_publishable_sgtTyLc15fwiSq6DnThD9g_SQSW1La3';
