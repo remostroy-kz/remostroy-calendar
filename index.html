@@ -7,95 +7,676 @@
 <title>REMOSTROY — календарь</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f3f5f8;color:#182230;font:16px -apple-system,BlinkMacSystemFont,Arial}
-header{background:#172b4d;color:white;padding:22px}header b{font-size:22px}header small{display:block;margin-top:5px;color:#dce4ef}
-main{max-width:900px;margin:auto;padding:15px}.card{background:white;border:1px solid #e1e6ed;border-radius:13px;padding:16px;margin-bottom:14px}
-h2{font-size:18px;margin:0 0 14px}h3{font-size:16px}input,select,textarea,button{font:inherit}
+*{box-sizing:border-box}
+body{margin:0;background:#f3f5f8;color:#182230;font:16px -apple-system,BlinkMacSystemFont,Arial}
+header{background:#172b4d;color:white;padding:22px}
+header b{font-size:22px}
+header small{display:block;margin-top:5px;color:#dce4ef}
+main{max-width:900px;margin:auto;padding:15px}
+.card{background:white;border:1px solid #e1e6ed;border-radius:13px;padding:16px;margin-bottom:14px}
+h2{font-size:18px;margin:0 0 14px}
+h3{font-size:16px}
+input,select,textarea,button{font:inherit}
 input,select,textarea{width:100%;padding:12px;border:1px solid #cbd3dd;border-radius:8px;margin:6px 0 12px;background:white}
-textarea{min-height:70px}button{border:0;border-radius:8px;padding:11px 14px;background:#172b4d;color:white;font-weight:600;cursor:pointer}
-button:disabled{opacity:.5;cursor:not-allowed}button.alt{background:#edf1f6;color:#172b4d}button.orange{background:#f47b20}
-.muted{color:#697586;font-size:13px}.hide{display:none!important}.row{display:flex;gap:8px;align-items:center}.row>*{flex:1;min-width:0}
-.tabs{display:flex;gap:7px;margin-bottom:12px}.tabs button{flex:1}.tabs .on{background:#f47b20}
-.layout{display:grid;grid-template-columns:1fr;gap:12px}.month{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
-.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.grid div,.grid button{text-align:center;padding:10px 2px;font-size:13px}
-.grid .dow{color:#697586;font-weight:bold}.grid button{background:white;color:#172b4d;border:1px solid #e1e6ed;min-height:45px;padding:5px}
-.grid button.sel{outline:2px solid #f47b20}.dot{display:block;margin:3px auto 0;background:#f47b20;border-radius:50%;width:6px;height:6px}
-.entry{padding:10px 0;border-bottom:1px solid #e1e6ed}.pill{font-size:12px;color:#a94d00;background:#fff1e6;padding:3px 8px;border-radius:20px}
+textarea{min-height:70px}
+button{border:0;border-radius:8px;padding:11px 14px;background:#172b4d;color:white;font-weight:600;cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.alt{background:#edf1f6;color:#172b4d}
+button.orange{background:#f47b20}
+button.danger{background:#a83232}
+.muted{color:#697586;font-size:13px}
+.hide{display:none!important}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1;min-width:0}
+.tabs{display:flex;gap:7px;margin-bottom:12px}
+.tabs button{flex:1}
+.tabs .on{background:#f47b20}
+.layout{display:grid;grid-template-columns:1fr;gap:12px}
+.month{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.grid div,.grid button{text-align:center;padding:10px 2px;font-size:13px}
+.grid .dow{color:#697586;font-weight:bold}
+.grid button{background:white;color:#172b4d;border:1px solid #e1e6ed;min-height:45px;padding:5px}
+.grid button.sel{outline:2px solid #f47b20}
+.dot{display:block;margin:3px auto 0;background:#f47b20;border-radius:50%;width:6px;height:6px}
+.entry{padding:10px 0;border-bottom:1px solid #e1e6ed}
+.pill{font-size:12px;color:#a94d00;background:#fff1e6;padding:3px 8px;border-radius:20px}
+.store-status{font-size:12px;padding:3px 8px;border-radius:20px;background:#e8f5e9;color:#23652b}
+.store-status.off{background:#fff1e6;color:#a94d00}
 @media(min-width:680px){.layout{grid-template-columns:1.1fr .9fr}}
 </style>
 </head>
 <body>
-<header><b>REMOSTROY</b><small>Общий календарь отсутствий сотрудников</small></header>
+<header>
+<b>REMOSTROY</b>
+<small>Общий календарь отсутствий сотрудников</small>
+</header>
+
 <main>
-<section id="login" class="card"><h2>Вход по электронной почте</h2><p class="muted">Укажите рабочую почту — отправим ссылку для входа.</p>
-<input id="email" type="email" placeholder="name@example.com"><button id="send" class="orange">Отправить ссылку</button><p id="loginMsg" class="muted"></p></section>
+<section id="login" class="card">
+<h2>Вход по электронной почте</h2>
+<p class="muted">Укажите рабочую почту — отправим ссылку для входа.</p>
+<input id="email" type="email" placeholder="name@example.com">
+<button id="send" class="orange">Отправить ссылку</button>
+<p id="loginMsg" class="muted"></p>
+</section>
+
 <section id="app" class="hide">
-<div class="card row"><div><b id="who"></b><div id="role" class="muted"></div></div><button id="logout" class="alt">Выйти</button></div>
-<div id="storePanel" class="card hide"><label class="muted">Выбранный магазин</label><select id="storeFilter">
-<option value="store_1">Магазин №1 — Затаевича, 75/2</option><option value="store_2">Магазин №2 — Рыбная, 40/1</option>
-</select><p class="muted">Магазин №3 — пер. Хоровой, 19 — подготовлен в системе, пока не активен.</p></div>
-<div class="tabs"><button id="tabCal" class="on">Календарь</button><button id="tabReport">Отчёт</button><button id="tabPeople" class="hide">Сотрудники</button></div>
-<div id="calendar" class="layout">
-<section class="card"><div class="month"><button id="prev" class="alt">‹</button><b id="month"></b><button id="next" class="alt">›</button></div><div id="days" class="grid"></div><p class="muted">Выберите дату, чтобы посмотреть или добавить отсутствие.</p></section>
-<section class="card"><h2 id="dateTitle">Выберите дату</h2><div id="entries"></div><div id="editor" class="hide"><hr><h2 id="editTitle">Добавить отсутствие</h2>
-<label class="muted">Сотрудник</label><select id="employee"></select><label class="muted">Продолжительность</label>
-<select id="fraction"><option value="1">Полный день</option><option value=".5">Половина дня</option></select>
-<label class="muted">Комментарий (обязателен для половины дня)</label><textarea id="comment"></textarea>
-<div class="row"><button id="save" class="orange">Сохранить</button><button id="cancel" class="alt">Отмена</button></div><p id="editMsg" class="muted"></p></div></section>
+<div class="card row">
+<div><b id="who"></b><div id="role" class="muted"></div></div>
+<button id="logout" class="alt">Выйти</button>
 </div>
-<section id="report" class="card hide"><h2>Отчёт за месяц</h2><input type="month" id="reportMonth"><button id="export" class="orange">Скачать CSV для Excel</button><p id="reportInfo" class="muted"></p></section>
-<section id="people" class="card hide"><h2>Сотрудники</h2><h3>Пригласить нового сотрудника</h3><p class="muted">На почту сотрудника придёт ссылка для входа в календарь.</p>
-<label class="muted">ФИО сотрудника</label><input id="inviteName" type="text" placeholder="Введите ФИО"><label class="muted">Электронная почта</label><input id="inviteEmail" type="email" placeholder="name@example.com">
-<label class="muted">Магазин сотрудника</label><select id="inviteStore"><option value="store_1">Магазин №1 — Затаевича, 75/2</option><option value="store_2">Магазин №2 — Рыбная, 40/1</option></select>
-<p class="muted">Магазин №3 пока не открыт для назначения сотрудникам.</p><button id="inviteBtn" class="orange">Отправить приглашение</button><p id="inviteMsg" class="muted"></p><hr><h3>Список сотрудников выбранного магазина</h3><div id="peopleList"></div></section>
-</section></main>
+
+<div id="storePanel" class="card hide">
+<label class="muted">Выбранный магазин</label>
+<select id="storeFilter"></select>
+</div>
+
+<div class="tabs">
+<button id="tabCal" class="on">Календарь</button>
+<button id="tabReport">Отчёт</button>
+<button id="tabPeople" class="hide">Сотрудники</button>
+<button id="tabStores" class="hide">Магазины</button>
+</div>
+
+<div id="calendar" class="layout">
+<section class="card">
+<div class="month">
+<button id="prev" class="alt">‹</button>
+<b id="month"></b>
+<button id="next" class="alt">›</button>
+</div>
+<div id="days" class="grid"></div>
+<p class="muted">Выберите дату, чтобы посмотреть или добавить отсутствие.</p>
+</section>
+
+<section class="card">
+<h2 id="dateTitle">Выберите дату</h2>
+<div id="entries"></div>
+<div id="editor" class="hide">
+<hr>
+<h2 id="editTitle">Добавить отсутствие</h2>
+<label class="muted">Сотрудник</label>
+<select id="employee"></select>
+<label class="muted">Продолжительность</label>
+<select id="fraction">
+<option value="1">Полный день</option>
+<option value=".5">Половина дня</option>
+</select>
+<label class="muted">Комментарий (обязателен для половины дня)</label>
+<textarea id="comment"></textarea>
+<div class="row">
+<button id="save" class="orange">Сохранить</button>
+<button id="cancel" class="alt">Отмена</button>
+</div>
+<p id="editMsg" class="muted"></p>
+</div>
+</section>
+</div>
+
+<section id="report" class="card hide">
+<h2>Отчёт за месяц</h2>
+<input type="month" id="reportMonth">
+<button id="export" class="orange">Скачать CSV для Excel</button>
+<p id="reportInfo" class="muted"></p>
+</section>
+
+<section id="people" class="card hide">
+<h2>Сотрудники</h2>
+<h3>Пригласить нового сотрудника</h3>
+<p class="muted">На почту сотрудника придёт ссылка для входа в календарь.</p>
+<label class="muted">ФИО сотрудника</label>
+<input id="inviteName" type="text" placeholder="Введите ФИО">
+<label class="muted">Электронная почта</label>
+<input id="inviteEmail" type="email" placeholder="name@example.com">
+<label class="muted">Магазин сотрудника</label>
+<select id="inviteStore"></select>
+<button id="inviteBtn" class="orange">Отправить приглашение</button>
+<p id="inviteMsg" class="muted"></p>
+<hr>
+<h3>Список сотрудников выбранного магазина</h3>
+<div id="peopleList"></div>
+</section>
+
+<section id="stores" class="card hide">
+<h2>Управление магазинами</h2>
+<p class="muted">Добавляй магазины и включай их, когда они будут готовы к работе. Неактивные магазины недоступны для сотрудников.</p>
+<h3>Добавить новый магазин</h3>
+<label class="muted">Название магазина</label>
+<input id="newStoreName" placeholder="Например, Магазин №4">
+<label class="muted">Адрес</label>
+<input id="newStoreAddress" placeholder="Улица, дом">
+<button id="addStoreBtn" class="orange">Добавить магазин</button>
+<p id="storeMsg" class="muted"></p>
+<hr>
+<h3>Список магазинов</h3>
+<div id="storesList"></div>
+</section>
+</section>
+</main>
+
 <script>
 const SUPABASE_URL='https://ibkpiiebtremyferzivw.supabase.co';
 const SUPABASE_KEY='sb_publishable_sgtTyLc15fwiSq6DnThD9g_SQSW1La3';
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY),$=id=>document.getElementById(id);
-const STORE_NAMES={store_1:'Магазин №1 — Затаевича, 75/2',store_2:'Магазин №2 — Рыбная, 40/1',store_3:'Магазин №3 — пер. Хоровой, 19'};
-const ACTIVE_STORES=['store_1','store_2'];
-const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Almaty',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-let user=null,me=null,staff=[],records=[],chosen='',editing=null,loading=false,selectedStore='store_1',month=new Date();month.setDate(1);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+
+const today=()=>new Intl.DateTimeFormat('en-CA',{
+  timeZone:'Asia/Almaty',year:'numeric',month:'2-digit',day:'2-digit'
+}).format(new Date());
+
+let user=null,me=null,staff=[],records=[],stores=[];
+let chosen='',editing=null,loading=false,selectedStore='store_1';
+let month=new Date();
+month.setDate(1);
+
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({
+  '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+}[c]));
+
 const dateISO=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-const storeName=s=>STORE_NAMES[s]||'Магазин не назначен';
+const storeById=id=>stores.find(s=>s.id===id);
+const storeName=id=>{
+  const s=storeById(id);
+  return s?s.name+' — '+s.address:'Магазин не назначен';
+};
+const activeStores=()=>stores.filter(s=>s.is_active);
 const currentStaff=()=>staff.filter(p=>p.store===selectedStore);
-const currentRecords=()=>{const ids=new Set(currentStaff().map(p=>p.id));return records.filter(a=>ids.has(a.employee_id));};
-async function sendLogin(){const email=$('email').value.trim().toLowerCase();if(!email){$('loginMsg').textContent='Введите электронную почту.';return;}$('send').disabled=true;$('loginMsg').textContent='Отправляем письмо...';try{const {error}=await db.auth.signInWithOtp({email,options:{emailRedirectTo:'https://remostroy-kz.github.io/remostroy-calendar/'}});if(error)throw error;$('loginMsg').textContent='Письмо отправлено. Откройте ссылку в этом браузере.';}catch(e){$('loginMsg').textContent='Ошибка: '+e.message;}finally{$('send').disabled=false;}}
+const currentRecords=()=>{
+  const ids=new Set(currentStaff().map(p=>p.id));
+  return records.filter(a=>ids.has(a.employee_id));
+};
+
+async function sendLogin(){
+  const email=$('email').value.trim().toLowerCase();
+  if(!email){$('loginMsg').textContent='Введите электронную почту.';return;}
+  $('send').disabled=true;
+  $('loginMsg').textContent='Отправляем письмо...';
+  try{
+    const {error}=await db.auth.signInWithOtp({
+      email,
+      options:{emailRedirectTo:'https://remostroy-kz.github.io/remostroy-calendar/'}
+    });
+    if(error)throw error;
+    $('loginMsg').textContent='Письмо отправлено. Откройте ссылку в этом браузере.';
+  }catch(e){$('loginMsg').textContent='Ошибка: '+e.message;}
+  finally{$('send').disabled=false;}
+}
 $('send').onclick=sendLogin;
-async function load(){if(loading)return;loading=true;try{const {data,error}=await db.auth.getUser();if(error)throw error;user=data.user;if(!user){me=null;$('app').classList.add('hide');$('login').classList.remove('hide');return;}
-const p=await db.from('profiles').select('id,full_name,role,is_active,store').eq('id',user.id).maybeSingle();if(p.error)throw p.error;
-if(!p.data||!p.data.is_active){await db.auth.signOut();$('loginMsg').textContent='Активный профиль не найден. Обратитесь к администратору.';return;}me=p.data;
-if(me.role==='admin'){if(!ACTIVE_STORES.includes(selectedStore))selectedStore='store_1';$('storePanel').classList.remove('hide');}
-else{if(!ACTIVE_STORES.includes(me.store)){await db.auth.signOut();$('loginMsg').textContent='Ваш магазин не назначен или пока не активен. Обратитесь к администратору.';return;}selectedStore=me.store;$('storePanel').classList.add('hide');}
-$('storeFilter').value=selectedStore;$('storeFilter').disabled=me.role!=='admin';$('login').classList.add('hide');$('app').classList.remove('hide');$('who').textContent=me.full_name||user.email;
-$('role').textContent=me.role==='admin'?'Администратор — доступ к активным магазинам':'Сотрудник — '+storeName(me.store);$('tabPeople').classList.toggle('hide',me.role!=='admin');await refresh();
-}catch(e){$('loginMsg').textContent='Ошибка загрузки: '+e.message;}finally{loading=false;}}
-async function refresh(){const [p,a]=await Promise.all([db.from('profiles').select('id,full_name,role,is_active,store').eq('is_active',true).order('full_name'),db.from('absences').select('id,employee_id,absence_date,day_fraction,comment').order('absence_date')]);if(p.error||a.error)throw(p.error||a.error);staff=p.data||[];records=a.data||[];const vs=currentStaff();$('employee').innerHTML=vs.map(x=>`<option value="${esc(x.id)}">${esc(x.full_name||'Без имени')}</option>`).join('');draw();drawPeople();drawReport();if(chosen)drawEntries();}
-function draw(){const y=month.getFullYear(),m=month.getMonth(),start=(new Date(y,m,1).getDay()+6)%7,n=new Date(y,m+1,0).getDate(),vr=currentRecords();$('month').textContent=month.toLocaleDateString('ru-RU',{month:'long',year:'numeric'});let h=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(x=>`<div class="dow">${x}</div>`).join('');for(let i=0;i<42;i++){const d=i-start+1,dt=new Date(y,m,d),key=dateISO(dt),other=d<1||d>n,has=vr.some(a=>a.absence_date===key);h+=`<button class="${key===chosen?'sel':''}" data-d="${key}" style="${other?'opacity:.35':''}">${dt.getDate()}${has?'<i class="dot"></i>':''}</button>`;}$('days').innerHTML=h;$('days').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>choose(b.dataset.d));}
-function choose(d){chosen=d;editing=null;$('editor').classList.add('hide');$('dateTitle').textContent=new Date(d+'T12:00:00').toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});draw();drawEntries();}
-function drawEntries(){const vs=currentStaff(),list=currentRecords().filter(a=>a.absence_date===chosen);$('entries').innerHTML=list.length?list.map(a=>{const p=vs.find(x=>x.id===a.employee_id),allowed=me.role==='admin'||a.employee_id===user.id;return `<div class="entry"><b>${esc(p?.full_name||'Сотрудник')}</b> <span class="pill">${Number(a.day_fraction)===.5?'Половина дня':'Полный день'}</span><div class="muted">${esc(a.comment||'')}</div>${allowed?`<div class="row"><button class="alt" data-e="${esc(a.id)}">Изменить</button><button class="alt" data-x="${esc(a.id)}">Удалить</button></div>`:''}</div>`;}).join(''):'<p class="muted">Записей нет.</p>';
-$('entries').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>openEdit(records.find(a=>a.id===b.dataset.e)));$('entries').querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>remove(b.dataset.x));
-if(me.role==='admin'||chosen>=today()){const b=document.createElement('button');b.className='orange';b.textContent='Добавить отсутствие';b.disabled=currentStaff().length===0;b.onclick=()=>openEdit(null);$('entries').append(b);}}
-function openEdit(a){editing=a||null;$('editor').classList.remove('hide');$('editTitle').textContent=a?'Изменить запись':'Добавить отсутствие';const vs=currentStaff();$('employee').innerHTML=vs.map(x=>`<option value="${esc(x.id)}">${esc(x.full_name||'Без имени')}</option>`).join('');$('employee').disabled=me.role!=='admin';$('employee').value=a?a.employee_id:(me.role==='admin'?(vs[0]?.id||''):user.id);$('fraction').value=a?String(a.day_fraction):'1';$('comment').value=a?.comment||'';$('editMsg').textContent='';}
-$('save').onclick=async()=>{const fraction=Number($('fraction').value),comment=$('comment').value.trim();if(fraction===.5&&!comment){$('editMsg').textContent='Для половины дня укажите комментарий.';return;}if(me.role!=='admin'&&chosen<today()){$('editMsg').textContent='Нельзя добавлять отсутствие задним числом.';return;}
-const employeeId=me.role==='admin'?$('employee').value:user.id,ep=staff.find(p=>p.id===employeeId);if(!ep||ep.store!==selectedStore){$('editMsg').textContent='Выберите сотрудника текущего магазина.';return;}
-const payload={employee_id:employeeId,absence_date:chosen,day_fraction:fraction,comment:comment||'',updated_by:user.id};$('save').disabled=true;$('editMsg').textContent='Сохраняем...';try{let result;if(editing)result=await db.from('absences').update(payload).eq('id',editing.id).select('id,employee_id,absence_date,day_fraction,comment').maybeSingle();else result=await db.from('absences').insert({...payload,created_by:user.id}).select('id').single();if(result.error)throw result.error;if(editing&&!result.data)throw new Error('Запись не обновлена. Проверьте права UPDATE в политиках Supabase (RLS).');await refresh();$('editor').classList.add('hide');editing=null;drawEntries();}catch(e){$('editMsg').textContent='Ошибка: '+e.message;}finally{$('save').disabled=false;}};
-$('cancel').onclick=()=>{$('editor').classList.add('hide');editing=null;};
-async function remove(id){if(!confirm('Удалить запись?'))return;try{const {error}=await db.from('absences').delete().eq('id',id);if(error)throw error;await refresh();drawEntries();}catch(e){alert('Ошибка удаления: '+e.message);}}
-$('prev').onclick=()=>{month.setMonth(month.getMonth()-1);draw();};$('next').onclick=()=>{month.setMonth(month.getMonth()+1);draw();};
-$('storeFilter').onchange=async()=>{if(me?.role!=='admin')return;selectedStore=$('storeFilter').value;editing=null;$('editor').classList.add('hide');await refresh();if(chosen)drawEntries();};
-function drawPeople(){const vs=currentStaff();$('peopleList').innerHTML=vs.length?vs.map(p=>`<div class="entry"><b>${esc(p.full_name||'Без имени')}</b> <span class="muted">${esc(p.role==='admin'?'Администратор':'Сотрудник')}</span><div class="muted">${esc(storeName(p.store))}</div></div>`).join(''):'<p class="muted">В этом магазине пока нет сотрудников.</p>';}
-function drawReport(){const m=$('reportMonth').value||today().slice(0,7),vr=currentRecords(),vs=currentStaff(),r=vr.filter(a=>a.absence_date.startsWith(m));$('reportInfo').textContent=`${storeName(selectedStore)}. Записей за ${m}: ${r.length}`;$('export').onclick=()=>{const rows=[['Магазин','Сотрудник','Дата','Доля дня','Комментарий'],...r.map(a=>[storeName(selectedStore),vs.find(p=>p.id===a.employee_id)?.full_name||'Сотрудник',a.absence_date,a.day_fraction,a.comment||''])];const csv='\uFEFF'+rows.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`REMOSTROY_${selectedStore}_${m}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};}
-$('reportMonth').value=today().slice(0,7);$('reportMonth').onchange=drawReport;
-function tab(v){$('calendar').classList.toggle('hide',v!=='cal');$('report').classList.toggle('hide',v!=='report');$('people').classList.toggle('hide',v!=='people');$('tabCal').classList.toggle('on',v==='cal');$('tabReport').classList.toggle('on',v==='report');$('tabPeople').classList.toggle('on',v==='people');}
-$('tabCal').onclick=()=>tab('cal');$('tabReport').onclick=()=>{tab('report');drawReport();};$('tabPeople').onclick=()=>{if(me?.role==='admin')tab('people');};
-$('logout').onclick=async()=>{await db.auth.signOut();me=null;user=null;$('app').classList.add('hide');$('login').classList.remove('hide');$('loginMsg').textContent='Вы вышли из системы.';};
-$('inviteBtn').onclick=async()=>{const full_name=$('inviteName').value.trim(),email=$('inviteEmail').value.trim().toLowerCase(),store=$('inviteStore').value;if(!full_name||!email||!email.includes('@')){$('inviteMsg').textContent='Проверьте ФИО и электронную почту.';return;}if(!ACTIVE_STORES.includes(store)){$('inviteMsg').textContent='Выберите активный магазин.';return;}
-$('inviteBtn').disabled=true;$('inviteMsg').textContent='Проверяем авторизацию...';try{if(me?.role!=='admin')throw new Error('Приглашать сотрудников может только администратор.');const {data:sd,error:se}=await db.auth.getSession();if(se||!sd.session)throw new Error('Сессия истекла. Войдите в календарь заново.');$('inviteMsg').textContent='Отправляем приглашение...';const {data,error}=await db.functions.invoke('hyper-processor',{body:{full_name,email,store},headers:{Authorization:`Bearer ${sd.session.access_token}`,apikey:SUPABASE_KEY}});if(error){let message=error.message;try{const response=await error.context.json();if(response.error)message=response.error;}catch{}throw new Error(message);}if(!data||!data.success)throw new Error(data?.error||'Сервер не подтвердил приглашение.');$('inviteMsg').textContent='Приглашение отправлено на '+email+'. '+storeName(store);$('inviteName').value='';$('inviteEmail').value='';await refresh();}catch(e){$('inviteMsg').textContent='Ошибка: '+e.message;}finally{$('inviteBtn').disabled=false;}};
-db.auth.onAuthStateChange((event,session)=>{if(session&&!me)setTimeout(load,0);if(!session){me=null;user=null;$('app').classList.add('hide');$('login').classList.remove('hide');}});
-db.auth.getSession().then(({data})=>{if(data.session)load();});
+
+async function load(){
+  if(loading)return;
+  loading=true;
+  try{
+    const {data,error}=await db.auth.getUser();
+    if(error)throw error;
+    user=data.user;
+    if(!user){
+      me=null;
+      $('app').classList.add('hide');
+      $('login').classList.remove('hide');
+      return;
+    }
+
+    const p=await db.from('profiles')
+      .select('id,full_name,role,is_active,store')
+      .eq('id',user.id).maybeSingle();
+    if(p.error)throw p.error;
+    if(!p.data||!p.data.is_active){
+      await db.auth.signOut();
+      $('loginMsg').textContent='Активный профиль не найден. Обратитесь к администратору.';
+      return;
+    }
+    me=p.data;
+
+    await loadStores();
+
+    if(me.role==='admin'){
+      $('storePanel').classList.remove('hide');
+      $('tabStores').classList.remove('hide');
+      if(!activeStores().some(s=>s.id===selectedStore)){
+        selectedStore=activeStores()[0]?.id||'';
+      }
+    }else{
+      if(!me.store||!activeStores().some(s=>s.id===me.store)){
+        await db.auth.signOut();
+        $('loginMsg').textContent='Ваш магазин не назначен или пока не активен. Обратитесь к администратору.';
+        return;
+      }
+      selectedStore=me.store;
+      $('storePanel').classList.add('hide');
+    }
+
+    $('login').classList.add('hide');
+    $('app').classList.remove('hide');
+    $('who').textContent=me.full_name||user.email;
+    $('role').textContent=me.role==='admin'
+      ?'Администратор — доступ ко всем магазинам'
+      :'Сотрудник — '+storeName(me.store);
+
+    $('tabPeople').classList.toggle('hide',me.role!=='admin');
+    $('tabStores').classList.toggle('hide',me.role!=='admin');
+    renderStoreSelectors();
+    await refresh();
+  }catch(e){
+    $('loginMsg').textContent='Ошибка загрузки: '+e.message;
+  }finally{loading=false;}
+}
+
+async function loadStores(){
+  const {data,error}=await db.from('stores')
+    .select('id,name,address,is_active,created_at')
+    .order('created_at');
+  if(error)throw error;
+  stores=data||[];
+}
+
+function renderStoreSelectors(){
+  const active=activeStores();
+  $('storeFilter').innerHTML=active.map(s=>
+    `<option value="${esc(s.id)}">${esc(s.name)} — ${esc(s.address)}</option>`
+  ).join('');
+  $('storeFilter').value=selectedStore;
+
+  $('inviteStore').innerHTML=active.map(s=>
+    `<option value="${esc(s.id)}">${esc(s.name)} — ${esc(s.address)}</option>`
+  ).join('');
+}
+
+async function refresh(){
+  const [p,a]=await Promise.all([
+    db.from('profiles').select('id,full_name,role,is_active,store')
+      .eq('is_active',true).order('full_name'),
+    db.from('absences')
+      .select('id,employee_id,absence_date,day_fraction,comment')
+      .order('absence_date')
+  ]);
+  if(p.error||a.error)throw(p.error||a.error);
+
+  staff=p.data||[];
+  records=a.data||[];
+
+  $('employee').innerHTML=currentStaff().map(x=>
+    `<option value="${esc(x.id)}">${esc(x.full_name||'Без имени')}</option>`
+  ).join('');
+
+  draw();
+  drawPeople();
+  drawReport();
+  if(me.role==='admin')drawStores();
+  if(chosen)drawEntries();
+}
+
+function draw(){
+  const y=month.getFullYear(),m=month.getMonth();
+  const start=(new Date(y,m,1).getDay()+6)%7;
+  const n=new Date(y,m+1,0).getDate();
+  const vr=currentRecords();
+
+  $('month').textContent=month.toLocaleDateString('ru-RU',{month:'long',year:'numeric'});
+  let h=['Пн','Вт','Ср','Чт','Пт','Сб','Вс']
+    .map(x=>`<div class="dow">${x}</div>`).join('');
+
+  for(let i=0;i<42;i++){
+    const d=i-start+1,dt=new Date(y,m,d),key=dateISO(dt);
+    const other=d<1||d>n,has=vr.some(a=>a.absence_date===key);
+    h+=`<button class="${key===chosen?'sel':''}" data-d="${key}" style="${other?'opacity:.35':''}">
+      ${dt.getDate()}${has?'<i class="dot"></i>':''}
+    </button>`;
+  }
+  $('days').innerHTML=h;
+  $('days').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>choose(b.dataset.d));
+}
+
+function choose(d){
+  chosen=d;
+  editing=null;
+  $('editor').classList.add('hide');
+  $('dateTitle').textContent=new Date(d+'T12:00:00')
+    .toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
+  draw();
+  drawEntries();
+}
+
+function drawEntries(){
+  const vs=currentStaff();
+  const list=currentRecords().filter(a=>a.absence_date===chosen);
+
+  $('entries').innerHTML=list.length?list.map(a=>{
+    const p=vs.find(x=>x.id===a.employee_id);
+    const allowed=me.role==='admin'||a.employee_id===user.id;
+    return `<div class="entry">
+      <b>${esc(p?.full_name||'Сотрудник')}</b>
+      <span class="pill">${Number(a.day_fraction)===.5?'Половина дня':'Полный день'}</span>
+      <div class="muted">${esc(a.comment||'')}</div>
+      ${allowed?`<div class="row">
+        <button class="alt" data-e="${esc(a.id)}">Изменить</button>
+        <button class="alt" data-x="${esc(a.id)}">Удалить</button>
+      </div>`:''}
+    </div>`;
+  }).join(''):'<p class="muted">Записей нет.</p>';
+
+  $('entries').querySelectorAll('[data-e]').forEach(b=>
+    b.onclick=()=>openEdit(records.find(a=>a.id===b.dataset.e))
+  );
+  $('entries').querySelectorAll('[data-x]').forEach(b=>
+    b.onclick=()=>remove(b.dataset.x)
+  );
+
+  if(me.role==='admin'||chosen>=today()){
+    const b=document.createElement('button');
+    b.className='orange';
+    b.textContent='Добавить отсутствие';
+    b.disabled=currentStaff().length===0;
+    b.onclick=()=>openEdit(null);
+    $('entries').append(b);
+  }
+}
+
+function openEdit(a){
+  editing=a||null;
+  $('editor').classList.remove('hide');
+  $('editTitle').textContent=a?'Изменить запись':'Добавить отсутствие';
+
+  const vs=currentStaff();
+  $('employee').innerHTML=vs.map(x=>
+    `<option value="${esc(x.id)}">${esc(x.full_name||'Без имени')}</option>`
+  ).join('');
+  $('employee').disabled=me.role!=='admin';
+  $('employee').value=a?a.employee_id:(me.role==='admin'?(vs[0]?.id||''):user.id);
+  $('fraction').value=a?String(a.day_fraction):'1';
+  $('comment').value=a?.comment||'';
+  $('editMsg').textContent='';
+}
+
+$('save').onclick=async()=>{
+  const fraction=Number($('fraction').value);
+  const comment=$('comment').value.trim();
+
+  if(fraction===.5&&!comment){
+    $('editMsg').textContent='Для половины дня укажите комментарий.';
+    return;
+  }
+  if(me.role!=='admin'&&chosen<today()){
+    $('editMsg').textContent='Нельзя добавлять отсутствие задним числом.';
+    return;
+  }
+
+  const employeeId=me.role==='admin'?$ ('employee').value:user.id;
+  const ep=staff.find(p=>p.id===employeeId);
+  if(!ep||ep.store!==selectedStore){
+    $('editMsg').textContent='Выберите сотрудника текущего магазина.';
+    return;
+  }
+
+  const payload={
+    employee_id:employeeId,
+    absence_date:chosen,
+    day_fraction:fraction,
+    comment:comment||'',
+    updated_by:user.id
+  };
+
+  $('save').disabled=true;
+  $('editMsg').textContent='Сохраняем...';
+  try{
+    let result;
+    if(editing){
+      result=await db.from('absences').update(payload)
+        .eq('id',editing.id)
+        .select('id,employee_id,absence_date,day_fraction,comment')
+        .maybeSingle();
+    }else{
+      result=await db.from('absences')
+        .insert({...payload,created_by:user.id})
+        .select('id').single();
+    }
+    if(result.error)throw result.error;
+    if(editing&&!result.data)throw new Error('Запись не обновлена. Проверьте права UPDATE в политиках Supabase (RLS).');
+    await refresh();
+    $('editor').classList.add('hide');
+    editing=null;
+    drawEntries();
+  }catch(e){$('editMsg').textContent='Ошибка: '+e.message;}
+  finally{$('save').disabled=false;}
+};
+
+$('cancel').onclick=()=>{
+  $('editor').classList.add('hide');
+  editing=null;
+};
+
+async function remove(id){
+  if(!confirm('Удалить запись?'))return;
+  try{
+    const {error}=await db.from('absences').delete().eq('id',id);
+    if(error)throw error;
+    await refresh();
+    drawEntries();
+  }catch(e){alert('Ошибка удаления: '+e.message);}
+}
+
+$('prev').onclick=()=>{month.setMonth(month.getMonth()-1);draw();};
+$('next').onclick=()=>{month.setMonth(month.getMonth()+1);draw();};
+
+$('storeFilter').onchange=async()=>{
+  if(me?.role!=='admin')return;
+  selectedStore=$('storeFilter').value;
+  editing=null;
+  $('editor').classList.add('hide');
+  await refresh();
+  if(chosen)drawEntries();
+};
+
+function drawPeople(){
+  const vs=currentStaff();
+  $('peopleList').innerHTML=vs.length?vs.map(p=>
+    `<div class="entry">
+      <b>${esc(p.full_name||'Без имени')}</b>
+      <span class="muted">${esc(p.role==='admin'?'Администратор':'Сотрудник')}</span>
+      <div class="muted">${esc(storeName(p.store))}</div>
+    </div>`
+  ).join(''):'<p class="muted">В этом магазине пока нет сотрудников.</p>';
+}
+
+function drawReport(){
+  const m=$('reportMonth').value||today().slice(0,7);
+  const vr=currentRecords(),vs=currentStaff();
+  const r=vr.filter(a=>a.absence_date.startsWith(m));
+  $('reportInfo').textContent=`${storeName(selectedStore)}. Записей за ${m}: ${r.length}`;
+
+  $('export').onclick=()=>{
+    const rows=[
+      ['Магазин','Сотрудник','Дата','Доля дня','Комментарий'],
+      ...r.map(a=>[
+        storeName(selectedStore),
+        vs.find(p=>p.id===a.employee_id)?.full_name||'Сотрудник',
+        a.absence_date,a.day_fraction,a.comment||''
+      ])
+    ];
+    const csv='\uFEFF'+rows.map(row=>
+      row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')
+    ).join('\r\n');
+    const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+    const url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url;
+    a.download=`REMOSTROY_${selectedStore}_${m}.csv`;
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  };
+}
+
+function drawStores(){
+  $('storesList').innerHTML=stores.map(s=>`
+    <div class="entry">
+      <b>${esc(s.name)}</b>
+      <div class="muted">${esc(s.address)}</div>
+      <p><span class="store-status ${s.is_active?'':'off'}">${s.is_active?'Активен':'Не активен'}</span></p>
+      <div class="row">
+        <button class="${s.is_active?'alt':'orange'}" data-toggle="${esc(s.id)}">
+          ${s.is_active?'Отключить':'Активировать'}
+        </button>
+      </div>
+    </div>
+  `).join('');
+
+  $('storesList').querySelectorAll('[data-toggle]').forEach(b=>{
+    b.onclick=()=>toggleStore(b.dataset.toggle);
+  });
+}
+
+async function toggleStore(id){
+  if(me?.role!=='admin')return;
+  const s=storeById(id);
+  if(!s)return;
+
+  if(s.is_active){
+    const assigned=staff.filter(p=>p.store===id&&p.is_active);
+    if(assigned.length){
+      alert('Нельзя отключить магазин, пока в нём есть активные сотрудники. Сначала переведите их в другой магазин.');
+      return;
+    }
+    if(!confirm('Отключить этот магазин?'))return;
+  }else{
+    if(!confirm('Активировать этот магазин?'))return;
+  }
+
+  try{
+    const {error}=await db.from('stores')
+      .update({is_active:!s.is_active}).eq('id',id);
+    if(error)throw error;
+
+    await loadStores();
+    if(!activeStores().some(x=>x.id===selectedStore)){
+      selectedStore=activeStores()[0]?.id||'';
+    }
+    renderStoreSelectors();
+    await refresh();
+    $('storeMsg').textContent='Статус магазина обновлён.';
+  }catch(e){$('storeMsg').textContent='Ошибка: '+e.message;}
+}
+
+$('addStoreBtn').onclick=async()=>{
+  if(me?.role!=='admin')return;
+  const name=$('newStoreName').value.trim();
+  const address=$('newStoreAddress').value.trim();
+
+  if(!name||!address){
+    $('storeMsg').textContent='Укажите название и адрес магазина.';
+    return;
+  }
+
+  $('addStoreBtn').disabled=true;
+  $('storeMsg').textContent='Добавляем магазин...';
+
+  try{
+    const nums=stores.map(s=>Number((s.id.match(/^store_(\d+)$/)||[])[1]||0));
+    const next=Math.max(0,...nums)+1;
+    const id='store_'+next;
+
+    const {error}=await db.from('stores').insert({
+      id,name,address,is_active:false
+    });
+    if(error)throw error;
+
+    await loadStores();
+    renderStoreSelectors();
+    drawStores();
+    $('newStoreName').value='';
+    $('newStoreAddress').value='';
+    $('storeMsg').textContent=`${name} добавлен. Магазин создан неактивным.`;
+  }catch(e){$('storeMsg').textContent='Ошибка: '+e.message;}
+  finally{$('addStoreBtn').disabled=false;}
+};
+
+$('reportMonth').value=today().slice(0,7);
+$('reportMonth').onchange=drawReport;
+
+function tab(v){
+  $('calendar').classList.toggle('hide',v!=='cal');
+  $('report').classList.toggle('hide',v!=='report');
+  $('people').classList.toggle('hide',v!=='people');
+  $('stores').classList.toggle('hide',v!=='stores');
+  $('tabCal').classList.toggle('on',v==='cal');
+  $('tabReport').classList.toggle('on',v==='report');
+  $('tabPeople').classList.toggle('on',v==='people');
+  $('tabStores').classList.toggle('on',v==='stores');
+}
+
+$('tabCal').onclick=()=>tab('cal');
+$('tabReport').onclick=()=>{tab('report');drawReport();};
+$('tabPeople').onclick=()=>{if(me?.role==='admin')tab('people');};
+$('tabStores').onclick=()=>{if(me?.role==='admin'){drawStores();tab('stores');}};
+
+$('logout').onclick=async()=>{
+  await db.auth.signOut();
+  me=null;user=null;
+  $('app').classList.add('hide');
+  $('login').classList.remove('hide');
+  $('loginMsg').textContent='Вы вышли из системы.';
+};
+
+$('inviteBtn').onclick=async()=>{
+  const full_name=$('inviteName').value.trim();
+  const email=$('inviteEmail').value.trim().toLowerCase();
+  const store=$('inviteStore').value;
+
+  if(!full_name||!email||!email.includes('@')){
+    $('inviteMsg').textContent='Проверьте ФИО и электронную почту.';
+    return;
+  }
+  if(!activeStores().some(s=>s.id===store)){
+    $('inviteMsg').textContent='Выберите активный магазин.';
+    return;
+  }
+
+  $('inviteBtn').disabled=true;
+  $('inviteMsg').textContent='Проверяем авторизацию...';
+
+  try{
+    if(me?.role!=='admin')throw new Error('Приглашать сотрудников может только администратор.');
+    const {data:sd,error:se}=await db.auth.getSession();
+    if(se||!sd.session)throw new Error('Сессия истекла. Войдите в календарь заново.');
+
+    $('inviteMsg').textContent='Отправляем приглашение...';
+    const {data,error}=await db.functions.invoke('hyper-processor',{
+      body:{full_name,email,store},
+      headers:{
+        Authorization:`Bearer ${sd.session.access_token}`,
+        apikey:SUPABASE_KEY
+      }
+    });
+
+    if(error){
+      let message=error.message;
+      try{
+        const response=await error.context.json();
+        if(response.error)message=response.error;
+      }catch{}
+      throw new Error(message);
+    }
+    if(!data||!data.success)throw new Error(data?.error||'Сервер не подтвердил приглашение.');
+
+    $('inviteMsg').textContent='Приглашение отправлено на '+email+'. '+storeName(store);
+    $('inviteName').value='';
+    $('inviteEmail').value='';
+    await refresh();
+  }catch(e){$('inviteMsg').textContent='Ошибка: '+e.message;}
+  finally{$('inviteBtn').disabled=false;}
+};
+
+db.auth.onAuthStateChange((event,session)=>{
+  if(session&&!me)setTimeout(load,0);
+  if(!session){
+    me=null;user=null;
+    $('app').classList.add('hide');
+    $('login').classList.remove('hide');
+  }
+});
+
+db.auth.getSession().then(({data})=>{
+  if(data.session)load();
+});
 </script>
 </body>
 </html>
