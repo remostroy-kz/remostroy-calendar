@@ -402,7 +402,8 @@ $('save').onclick=async()=>{
     return;
   }
 
-  const employeeId=me.role==='admin'?$ ('employee').value:user.id;
+  const employeeId=me.role==='admin'?$('employee').value:user.id;
+  
   const ep=staff.find(p=>p.id===employeeId);
   if(!ep||ep.store!==selectedStore){
     $('editMsg').textContent='Выберите сотрудника текущего магазина.';
