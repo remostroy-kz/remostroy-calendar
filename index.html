@@ -10,7 +10,7 @@
 <section id="report" class="card hide"><h2>Отчёт за месяц</h2><input type="month" id="reportMonth"><button id="export" class="orange">Скачать CSV для Excel</button><p id="reportInfo" class="muted"></p></section>
 <section id="people" class="card hide"><h2>Сотрудники</h2><p class="muted">Список активных профилей. Приглашение новых сотрудников требует отдельной защищённой серверной настройки.</p><div id="peopleList"></div></section></section></main>
 <script>
-const URL='https://ibkpiiebtremyferzivw.supabase.co',KEY='sb_publishable_sgtTyLc15fwiSq6DnThD9g_SQSW1La3',db=supabase.createClient(URL,KEY);
+const URL='https://ibkpiiebtremyferzivw.supabase.co';
 const $=x=>document.getElementById(x),today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Almaty'});
 let user,me,staff=[],records=[],chosen='',editing=null,month=new Date();month.setDate(1);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
