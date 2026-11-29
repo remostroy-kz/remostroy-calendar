@@ -565,11 +565,12 @@ $('inviteBtn').onclick=async()=>{
     $('inviteMsg').textContent='Отправляем приглашение...';
 
     const {data,error}=await db.functions.invoke('hyper-processor',{
-      body:{full_name,email},
-      headers:{
-        Authorization:'Bearer '+sessionData.session.access_token
-      }
-    });
+  body:{full_name,email},
+  headers:{
+    Authorization:`Bearer ${sessionData.session.access_token}`,
+    apikey:SUPABASE_KEY
+  }
+});
 
     if(error){
       let message=error.message;
