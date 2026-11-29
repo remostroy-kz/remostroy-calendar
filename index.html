@@ -71,20 +71,20 @@ button.orange{background:#f47b20}
 <button id="logout" class="alt">Выйти</button>
 </div>
 
+<div id="storePanel" class="card hide">
+<label class="muted">Выбранный магазин</label>
+<select id="storeFilter">
+<option value="store_1">Магазин №1 — Затаевича, 75/2</option>
+<option value="store_2">Магазин №2 — Рыбная, 40/1</option>
+</select>
+</div>
+
 <div class="tabs">
 <button id="tabCal" class="on">Календарь</button>
 <button id="tabReport">Отчёт</button>
 <button id="tabPeople" class="hide">Сотрудники</button>
 </div>
 
-<div id="storePanel" class="card hide">
-  <label class="muted">Выбранный магазин</label>
-  <select id="storeFilter">
-    <option value="store_1">Магазин №1 — Затаевича, 75/2</option>
-    <option value="store_2">Магазин №2 — Рыбная, 40/1</option>
-  </select>
-</div>
-  
 <div id="calendar" class="layout">
 
 <section class="card">
@@ -148,10 +148,10 @@ button.orange{background:#f47b20}
 
 <label class="muted">Магазин сотрудника</label>
 <select id="inviteStore">
-  <option value="store_1">Магазин №1 — Затаевича, 75/2</option>
-  <option value="store_2">Магазин №2 — Рыбная, 40/1</option>
+<option value="store_1">Магазин №1 — Затаевича, 75/2</option>
+<option value="store_2">Магазин №2 — Рыбная, 40/1</option>
 </select>
-  
+
 <button id="inviteBtn" class="orange">Отправить приглашение</button>
 <p id="inviteMsg" class="muted"></p>
 
@@ -170,6 +170,11 @@ const SUPABASE_KEY='sb_publishable_sgtTyLc15fwiSq6DnThD9g_SQSW1La3';
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
 
+const STORE_NAMES={
+  store_1:'Магазин №1 — Затаевича, 75/2',
+  store_2:'Магазин №2 — Рыбная, 40/1'
+};
+
 const today=()=>new Intl.DateTimeFormat('en-CA',{
   timeZone:'Asia/Almaty',
   year:'numeric',
@@ -184,6 +189,8 @@ let records=[];
 let chosen='';
 let editing=null;
 let loading=false;
+let selectedStore='store_1';
+
 let month=new Date();
 month.setDate(1);
 
@@ -197,6 +204,19 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({
 
 const dateISO=d=>
   `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+
+function storeName(store){
+  return STORE_NAMES[store]||'Магазин не назначен';
+}
+
+function currentStaff(){
+  return staff.filter(p=>p.store===selectedStore);
+}
+
+function currentRecords(){
+  const ids=new Set(currentStaff().map(p=>p.id));
+  return records.filter(a=>ids.has(a.employee_id));
+}
 
 async function sendLogin(){
   const email=$('email').value.trim().toLowerCase();
@@ -248,7 +268,7 @@ async function load(){
     }
 
     const p=await db.from('profiles')
-      .select('id,full_name,role,is_active')
+      .select('id,full_name,role,is_active,store')
       .eq('id',user.id)
       .maybeSingle();
 
@@ -262,10 +282,29 @@ async function load(){
 
     me=p.data;
 
+    if(me.role==='admin'){
+      selectedStore=$('storeFilter').value||'store_1';
+      $('storePanel').classList.remove('hide');
+    }else{
+      if(!me.store){
+        await db.auth.signOut();
+        $('loginMsg').textContent='Ваш магазин не назначен. Обратитесь к администратору.';
+        return;
+      }
+
+      selectedStore=me.store;
+      $('storePanel').classList.add('hide');
+    }
+
+    $('storeFilter').value=selectedStore;
+    $('storeFilter').disabled=me.role!=='admin';
+
     $('login').classList.add('hide');
     $('app').classList.remove('hide');
     $('who').textContent=me.full_name||user.email;
-    $('role').textContent=me.role==='admin'?'Администратор':'Сотрудник';
+    $('role').textContent=me.role==='admin'
+      ?'Администратор — доступ к обоим магазинам'
+      :'Сотрудник — '+storeName(me.store);
 
     $('tabPeople').classList.toggle('hide',me.role!=='admin');
 
@@ -280,7 +319,7 @@ async function load(){
 async function refresh(){
   const [p,a]=await Promise.all([
     db.from('profiles')
-      .select('id,full_name,role,is_active')
+      .select('id,full_name,role,is_active,store')
       .eq('is_active',true)
       .order('full_name'),
 
@@ -296,7 +335,9 @@ async function refresh(){
   staff=p.data||[];
   records=a.data||[];
 
-  $('employee').innerHTML=staff.map(x=>
+  const visibleStaff=currentStaff();
+
+  $('employee').innerHTML=visibleStaff.map(x=>
     `<option value="${esc(x.id)}">${esc(x.full_name||'Без имени')}</option>`
   ).join('');
 
@@ -312,6 +353,7 @@ function draw(){
   const m=month.getMonth();
   const start=(new Date(y,m,1).getDay()+6)%7;
   const n=new Date(y,m+1,0).getDate();
+  const visibleRecords=currentRecords();
 
   $('month').textContent=month.toLocaleDateString('ru-RU',{
     month:'long',
@@ -326,7 +368,7 @@ function draw(){
     const dt=new Date(y,m,d);
     const key=dateISO(dt);
     const other=d<1||d>n;
-    const has=records.some(a=>a.absence_date===key);
+    const has=visibleRecords.some(a=>a.absence_date===key);
 
     h+=`<button class="${key===chosen?'sel':''}"
       data-d="${key}" style="${other?'opacity:.35':''}">
@@ -358,11 +400,13 @@ function choose(d){
 }
 
 function drawEntries(){
-  const list=records.filter(a=>a.absence_date===chosen);
+  const visibleRecords=currentRecords();
+  const list=visibleRecords.filter(a=>a.absence_date===chosen);
+  const visibleStaff=currentStaff();
 
   $('entries').innerHTML=list.length
     ?list.map(a=>{
-      const p=staff.find(x=>x.id===a.employee_id);
+      const p=visibleStaff.find(x=>x.id===a.employee_id);
       const allowed=me.role==='admin'||a.employee_id===user.id;
 
       return `<div class="entry">
@@ -390,6 +434,7 @@ function drawEntries(){
     const b=document.createElement('button');
     b.className='orange';
     b.textContent='Добавить отсутствие';
+    b.disabled=currentStaff().length===0;
     b.onclick=()=>openEdit(null);
     $('entries').append(b);
   }
@@ -400,14 +445,26 @@ function openEdit(a){
   $('editor').classList.remove('hide');
   $('editTitle').textContent=a?'Изменить запись':'Добавить отсутствие';
 
+  const visibleStaff=currentStaff();
+
+  $('employee').innerHTML=visibleStaff.map(x=>
+    `<option value="${esc(x.id)}">${esc(x.full_name||'Без имени')}</option>`
+  ).join('');
+
   $('employee').disabled=me.role!=='admin';
-  $('employee').value=a?a.employee_id:user.id;
+
+  if(a){
+    $('employee').value=a.employee_id;
+  }else if(me.role==='admin'){
+    $('employee').value=visibleStaff[0]?.id||'';
+  }else{
+    $('employee').value=user.id;
+  }
 
   $('fraction').value=a?String(a.day_fraction):'1';
   $('comment').value=a?.comment||'';
   $('editMsg').textContent='';
 }
-
 
 $('save').onclick=async()=>{
   const fraction=Number($('fraction').value);
@@ -423,10 +480,19 @@ $('save').onclick=async()=>{
     return;
   }
 
+  const employeeId=me.role==='admin'
+    ?$('employee').value
+    :user.id;
+
+  const employeeProfile=staff.find(p=>p.id===employeeId);
+
+  if(!employeeProfile||employeeProfile.store!==selectedStore){
+    $('editMsg').textContent='Выберите сотрудника текущего магазина.';
+    return;
+  }
+
   const payload={
-    employee_id:me.role==='admin'
-      ?$('employee').value
-      :user.id,
+    employee_id:employeeId,
     absence_date:chosen,
     day_fraction:fraction,
     comment:comment||'',
@@ -507,26 +573,48 @@ $('next').onclick=()=>{
   draw();
 };
 
+$('storeFilter').onchange=async()=>{
+  if(me?.role!=='admin') return;
+
+  selectedStore=$('storeFilter').value;
+  editing=null;
+  $('editor').classList.add('hide');
+
+  await refresh();
+
+  if(chosen) drawEntries();
+};
+
 function drawPeople(){
-  $('peopleList').innerHTML=staff.map(p=>
-    `<div class="entry">
-      <b>${esc(p.full_name||'Без имени')}</b>
-      <span class="muted">${esc(p.role)}</span>
-    </div>`
-  ).join('');
+  const visibleStaff=currentStaff();
+
+  $('peopleList').innerHTML=visibleStaff.length
+    ?visibleStaff.map(p=>
+      `<div class="entry">
+        <b>${esc(p.full_name||'Без имени')}</b>
+        <span class="muted">${esc(p.role==='admin'?'Администратор':'Сотрудник')}</span>
+        <div class="muted">${esc(storeName(p.store))}</div>
+      </div>`
+    ).join('')
+    :'<p class="muted">В этом магазине пока нет сотрудников.</p>';
 }
 
 function drawReport(){
   const m=$('reportMonth').value||today().slice(0,7);
-  const r=records.filter(a=>a.absence_date.startsWith(m));
+  const visibleRecords=currentRecords();
+  const visibleStaff=currentStaff();
 
-  $('reportInfo').textContent=`Записей за ${m}: ${r.length}`;
+  const r=visibleRecords.filter(a=>a.absence_date.startsWith(m));
+
+  $('reportInfo').textContent=
+    `${storeName(selectedStore)}. Записей за ${m}: ${r.length}`;
 
   $('export').onclick=()=>{
     const rows=[
-      ['Сотрудник','Дата','Доля дня','Комментарий'],
+      ['Магазин','Сотрудник','Дата','Доля дня','Комментарий'],
       ...r.map(a=>[
-        staff.find(p=>p.id===a.employee_id)?.full_name||'Сотрудник',
+        storeName(selectedStore),
+        visibleStaff.find(p=>p.id===a.employee_id)?.full_name||'Сотрудник',
         a.absence_date,
         a.day_fraction,
         a.comment||''
@@ -542,7 +630,7 @@ function drawReport(){
     const a=document.createElement('a');
 
     a.href=url;
-    a.download=`REMOSTROY_${m}.csv`;
+    a.download=`REMOSTROY_${selectedStore}_${m}.csv`;
     a.click();
 
     setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -563,10 +651,12 @@ function tab(v){
 }
 
 $('tabCal').onclick=()=>tab('cal');
+
 $('tabReport').onclick=()=>{
   tab('report');
   drawReport();
 };
+
 $('tabPeople').onclick=()=>{
   if(me?.role==='admin') tab('people');
 };
@@ -583,9 +673,15 @@ $('logout').onclick=async()=>{
 $('inviteBtn').onclick=async()=>{
   const full_name=$('inviteName').value.trim();
   const email=$('inviteEmail').value.trim().toLowerCase();
+  const store=$('inviteStore').value;
 
   if(!full_name||!email||!email.includes('@')){
     $('inviteMsg').textContent='Проверьте ФИО и электронную почту.';
+    return;
+  }
+
+  if(!['store_1','store_2'].includes(store)){
+    $('inviteMsg').textContent='Выберите магазин.';
     return;
   }
 
@@ -606,12 +702,12 @@ $('inviteBtn').onclick=async()=>{
     $('inviteMsg').textContent='Отправляем приглашение...';
 
     const {data,error}=await db.functions.invoke('hyper-processor',{
-  body:{full_name,email},
-  headers:{
-    Authorization:`Bearer ${sessionData.session.access_token}`,
-    apikey:SUPABASE_KEY
-  }
-});
+      body:{full_name,email,store},
+      headers:{
+        Authorization:`Bearer ${sessionData.session.access_token}`,
+        apikey:SUPABASE_KEY
+      }
+    });
 
     if(error){
       let message=error.message;
@@ -628,7 +724,9 @@ $('inviteBtn').onclick=async()=>{
       throw new Error(data?.error||'Сервер не подтвердил приглашение.');
     }
 
-    $('inviteMsg').textContent='Приглашение отправлено на '+email;
+    $('inviteMsg').textContent=
+      'Приглашение отправлено на '+email+'. '+storeName(store);
+
     $('inviteName').value='';
     $('inviteEmail').value='';
 
@@ -657,7 +755,6 @@ db.auth.onAuthStateChange((event,session)=>{
 db.auth.getSession().then(({data})=>{
   if(data.session) load();
 });
-
 </script>
 </body>
 </html>
