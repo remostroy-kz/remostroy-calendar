@@ -87,7 +87,68 @@ async function remove(id){if(!confirm('Удалить запись?'))return;try
 $('prev').onclick=()=>{month.setMonth(month.getMonth()-1);draw();};$('next').onclick=()=>{month.setMonth(month.getMonth()+1);draw();};
 $('storeFilter').onchange=async()=>{if(me?.role!=='admin')return;selectedStore=$('storeFilter').value;editing=null;$('editor').classList.add('hide');await refresh();if(chosen)drawEntries();};
 function drawPeople(){const vs=currentStaff();$('peopleList').innerHTML=vs.length?vs.map(p=>`<div class="entry"><b>${esc(p.full_name||'Без имени')}</b> <span class="muted">${esc(p.role==='admin'?'Администратор':'Сотрудник')}</span><div class="muted">${esc(storeName(p.store))}</div></div>`).join(''):'<p class="muted">В этом магазине пока нет сотрудников.</p>';}
-function drawReport(){const m=$('reportMonth').value||today().slice(0,7),vr=currentRecords(),vs=currentStaff(),r=vr.filter(a=>a.absence_date.startsWith(m)&&vs.some(p=>p.id===a.employee_id));$('reportInfo').textContent=`${storeName(selectedStore)}. Записей за ${m}: ${r.length}`;$('export').onclick=()=>{const rows=[['Магазин','Сотрудник','Дата','Доля дня','Комментарий'],...r.map(a=>[storeName(selectedStore),vs.find(p=>p.id===a.employee_id)?.full_name||'Сотрудник',a.absence_date,a.day_fraction,a.comment||''])];const csv='\uFEFF'+rows.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`REMOSTROY_${selectedStore}_${m}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};}
+function drawReport(){
+  const m=$('reportMonth').value||today().slice(0,7);
+  const vr=currentRecords();
+  const vs=currentStaff();
+  const r=vr.filter(a=>a.absence_date.startsWith(m));
+
+  const monthRecords=records.filter(a=>
+    a.absence_date.startsWith(m)&&
+    staff.some(p=>p.id===a.employee_id)
+  );
+
+  let totalDays=0;
+  let totalFull=0;
+  let totalHalf=0;
+
+  const summary=ACTIVE_STORES.map(store=>{
+    const sr=monthRecords.filter(a=>
+      staff.some(p=>p.id===a.employee_id&&p.store===store)
+    );
+
+    const full=sr.filter(a=>Number(a.day_fraction)===1).length;
+    const half=sr.filter(a=>Number(a.day_fraction)===0.5).length;
+    const days=sr.reduce((sum,a)=>sum+Number(a.day_fraction||0),0);
+
+    totalFull+=full;
+    totalHalf+=half;
+    totalDays+=days;
+
+    return `${storeName(store)}: полных дней — ${full}, половинных — ${half}, потеряно рабочих дней — ${days}`;
+  });
+
+  $('reportInfo').innerHTML=
+    `<b>Сводка за ${m}</b><br>`+
+    summary.join('<br>')+
+    `<br><b>ИТОГО по магазинам: полных — ${totalFull}, половинных — ${totalHalf}, потеряно рабочих дней — ${totalDays}</b>`+
+    `<br><br>${storeName(selectedStore)}. Записей в подробном отчёте: ${r.length}`;
+
+  $('export').onclick=()=>{
+    const rows=[
+      ['Магазин','Сотрудник','Дата','Доля дня','Комментарий'],
+      ...r.map(a=>[
+        storeName(selectedStore),
+        vs.find(p=>p.id===a.employee_id)?.full_name||'Сотрудник',
+        a.absence_date,
+        a.day_fraction,
+        a.comment||''
+      ])
+    ];
+
+    const csv='\uFEFF'+rows.map(row=>
+      row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')
+    ).join('\r\n');
+
+    const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url;
+    a.download=`REMOSTROY_${selectedStore}_${m}.csv`;
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  };
+}
 $('reportMonth').value=today().slice(0,7);$('reportMonth').onchange=drawReport;
 function tab(v){$('calendar').classList.toggle('hide',v!=='cal');$('report').classList.toggle('hide',v!=='report');$('people').classList.toggle('hide',v!=='people');$('tabCal').classList.toggle('on',v==='cal');$('tabReport').classList.toggle('on',v==='report');$('tabPeople').classList.toggle('on',v==='people');}
 $('tabCal').onclick=()=>tab('cal');$('tabReport').onclick=()=>{tab('report');drawReport();};$('tabPeople').onclick=()=>{if(me?.role==='admin')tab('people');};
