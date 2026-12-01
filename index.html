@@ -43,6 +43,7 @@ button.orange{background:#f47b20}
 .report-store{border:1px solid #e1e6ed;border-radius:10px;padding:12px;margin:12px 0}
 .report-employee{padding:10px 0;border-bottom:1px solid #e1e6ed}
 .report-total{background:#edf1f6;border-radius:9px;padding:12px;margin-top:12px}
+.report-number{font-variant-numeric:tabular-nums}
 @media(min-width:680px){.layout{grid-template-columns:1.1fr .9fr}}
 </style>
 </head>
@@ -125,6 +126,7 @@ button.orange{background:#f47b20}
 <input type="month" id="reportMonth">
 <button id="export" class="orange">Скачать общий CSV для Excel</button>
 <p class="muted">Отчёт по каждому сотруднику и каждому активному магазину.</p>
+<p class="muted">В файле будут итоги по магазинам, сотрудникам и общий итог.</p>
 <div id="reportInfo"></div>
 </section>
 
@@ -563,11 +565,17 @@ function drawPeople(){
     :'<p class="muted">В этом магазине пока нет сотрудников.</p>';
 }
 
+/* Форматирование количества дней для отчёта */
+function daysText(value){
+  return Number(value).toLocaleString('ru-RU',{
+    minimumFractionDigits:0,
+    maximumFractionDigits:1
+  });
+}
+
 function drawReport(){
   const m=$('reportMonth').value||today().slice(0,7);
 
-  // Администратор получает данные обоих магазинов.
-  // Сотрудник получает только данные своего магазина по RLS.
   const availableStores=me?.role==='admin'
     ?ACTIVE_STORES
     :ACTIVE_STORES.filter(s=>s===me?.store);
@@ -612,7 +620,7 @@ function drawReport(){
       const dates=items.length
         ?items.map(a=>`
           <div class="muted" style="margin-top:4px">
-            ${esc(a.absence_date)} — 
+            ${esc(a.absence_date)} —
             ${Number(a.day_fraction)===0.5?'Половина дня':'Полный день'}
             ${a.comment?' — '+esc(a.comment):''}
           </div>
@@ -622,10 +630,10 @@ function drawReport(){
       return `
         <div class="report-employee">
           <b>${esc(p.full_name||'Без имени')}</b>
-          <div class="muted">
+          <div class="muted report-number">
             Полных дней: ${full} ·
             Половинных дней: ${half} ·
-            Потеряно рабочих дней: ${days}
+            Потеряно рабочих дней: ${daysText(days)}
           </div>
           ${dates}
         </div>
@@ -639,10 +647,10 @@ function drawReport(){
     return `
       <div class="report-store">
         <h3>${esc(storeName(store))}</h3>
-        <div class="muted">
+        <div class="muted report-number">
           Полных дней: ${storeFull} ·
           Половинных дней: ${storeHalf} ·
-          Потеряно рабочих дней: ${storeDays}
+          Потеряно рабочих дней: ${daysText(storeDays)}
         </div>
         ${employeeRows||'<p class="muted">Сотрудников пока нет.</p>'}
       </div>
@@ -656,33 +664,69 @@ function drawReport(){
       <b>ОБЩИЙ ИТОГ</b>
       <div>Полных дней: ${grandFull}</div>
       <div>Половинных дней: ${grandHalf}</div>
-      <b>Потеряно рабочих дней: ${grandDays}</b>
+      <b>Потеряно рабочих дней: ${daysText(grandDays)}</b>
     </div>
   `;
 
   $('export').onclick=()=>{
-    const rows=[
-      ['Магазин','Сотрудник','Полных дней','Половинных дней','Потеряно рабочих дней','Дата','Тип отсутствия','Комментарий']
-    ];
+    const rows=[[
+      'Тип строки',
+      'Магазин',
+      'Сотрудник',
+      'Полных дней',
+      'Половинных дней',
+      'Потеряно рабочих дней',
+      'Дата',
+      'Тип отсутствия',
+      'Комментарий'
+    ]];
 
     for(const store of availableStores){
       const storeStaff=reportStaff.filter(p=>p.store===store);
+      const storeRecords=monthRecords.filter(a=>
+        storeStaff.some(p=>p.id===a.employee_id)
+      );
+
+      let storeFull=0;
+      let storeHalf=0;
+      let storeDays=0;
 
       for(const p of storeStaff){
-        const items=monthRecords.filter(a=>a.employee_id===p.id);
+        const items=storeRecords.filter(a=>a.employee_id===p.id);
 
         const full=items.filter(a=>Number(a.day_fraction)===1).length;
         const half=items.filter(a=>Number(a.day_fraction)===0.5).length;
-        const days=items.reduce((sum,a)=>sum+Number(a.day_fraction||0),0);
+        const days=items.reduce((sum,a)=>
+          sum+Number(a.day_fraction||0),0
+        );
 
+        storeFull+=full;
+        storeHalf+=half;
+        storeDays+=days;
+
+        // Отдельная строка с итогом сотрудника
+        rows.push([
+          'СОТРУДНИК',
+          storeName(store),
+          p.full_name||'Без имени',
+          full,
+          half,
+          daysText(days)+' рабочих дня',
+          '',
+          '',
+          ''
+        ]);
+
+        // Детализация отсутствий сотрудника
         if(items.length){
           items.forEach(a=>{
             rows.push([
+              'ДЕТАЛИЗАЦИЯ',
               storeName(store),
               p.full_name||'Без имени',
-              full,
-              half,
-              days,
+              '',
+              '',
+              '',
               a.absence_date,
               Number(a.day_fraction)===0.5?'Половина дня':'Полный день',
               a.comment||''
@@ -690,35 +734,90 @@ function drawReport(){
           });
         }else{
           rows.push([
+            'ДЕТАЛИЗАЦИЯ',
             storeName(store),
             p.full_name||'Без имени',
-            0,
-            0,
-            0,
+            '',
+            '',
+            '',
             '',
             'Нет отсутствий',
             ''
           ]);
         }
       }
+
+      // Итог магазина
+      rows.push([
+        'ИТОГ МАГАЗИНА',
+        storeName(store),
+        '',
+        storeFull,
+        storeHalf,
+        daysText(storeDays)+' рабочих дня',
+        '',
+        '',
+        ''
+      ]);
+
+      rows.push(['','','','','','','','','']);
     }
 
-    rows.push([]);
-    rows.push(['ОБЩИЙ ИТОГ','','', '',grandDays]);
+    // Общий итог по всем активным магазинам
+    const allFull=monthRecords.filter(a=>
+      Number(a.day_fraction)===1
+    ).length;
+
+    const allHalf=monthRecords.filter(a=>
+      Number(a.day_fraction)===0.5
+    ).length;
+
+    const allDays=monthRecords.reduce((sum,a)=>
+      sum+Number(a.day_fraction||0),0
+    );
+
+    rows.push([
+      'ОБЩИЙ ИТОГ',
+      '',
+      '',
+      allFull,
+      allHalf,
+      daysText(allDays)+' рабочих дня',
+      '',
+      '',
+      ''
+    ]);
+
+    // Защита текстовых ячеек и корректное экранирование CSV
+    const csvCell=value=>{
+      let s=String(value??'');
+
+      if(/^[\s]*[=+\-@]/.test(s)){
+        s="'"+s;
+      }
+
+      return '"'+s.replace(/"/g,'""')+'"';
+    };
 
     const csv='\uFEFF'+rows.map(row=>
-      row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')
+      row.map(csvCell).join(';')
     ).join('\r\n');
 
-    const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+    const blob=new Blob([csv],{
+      type:'text/csv;charset=utf-8'
+    });
+
     const url=URL.createObjectURL(blob);
     const a=document.createElement('a');
 
     a.href=url;
     a.download=`REMOSTROY_ALL_STORES_${m}.csv`;
-    a.click();
 
-    setTimeout(()=>URL.revokeObjectURL(url),1000);
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+
+    setTimeout(()=>URL.revokeObjectURL(url),1500);
   };
 }
 
