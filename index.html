@@ -24,6 +24,14 @@ button:disabled{opacity:.5;cursor:not-allowed}button.alt{background:#edf1f6;colo
 .entry{padding:10px 0;border-bottom:1px solid #e1e6ed}.pill{font-size:12px;color:#a94d00;background:#fff1e6;padding:3px 8px;border-radius:20px}
 .report-store{border:1px solid #e1e6ed;border-radius:10px;padding:12px;margin:12px 0}.report-employee{padding:10px 0;border-bottom:1px solid #e1e6ed}.report-total{background:#edf1f6;border-radius:9px;padding:12px;margin-top:12px}
 @media(min-width:680px){.layout{grid-template-columns:1.1fr .9fr}}
+@media print{
+ body{background:#fff;color:#000}
+ header,.tabs,#calendar,#people,#login,#storePanel,#export,#printReport{display:none!important}
+ main{max-width:none;padding:0}
+ #report{display:block!important;border:0;padding:0;margin:0}
+ #reportInfo{font-size:11pt}
+ .report-store,.report-total{break-inside:avoid;border:1px solid #999;background:#fff}
+}
 </style>
 </head>
 <body>
@@ -47,9 +55,11 @@ button:disabled{opacity:.5;cursor:not-allowed}button.alt{background:#edf1f6;colo
 <label class="muted">Комментарий (обязателен для половины дня)</label><textarea id="comment"></textarea>
 <div class="row"><button id="save" class="orange">Сохранить</button><button id="cancel" class="alt">Отмена</button></div><p id="editMsg" class="muted"></p></div></section>
 </div>
-<section id="report" class="card hide"><h2>Отчёт за месяц</h2><input type="month" id="reportMonth">
-<button id="export" class="orange">Скачать Excel (.xlsx)</button>
-<p class="muted">Excel-книга: общая сводка, отдельные листы магазинов и полная детализация.</p><div id="reportInfo"></div></section>
+<section id="report" class="card hide"><h2>Отчёт за период</h2>
+<label class="muted">Начало периода</label><input type="date" id="reportFrom">
+<label class="muted">Конец периода</label><input type="date" id="reportTo">
+<div class="row"><button id="export" class="orange">Скачать Excel (.xlsx)</button><button id="printReport" class="alt">Печать отчёта</button></div>
+<p class="muted">Excel-книга: общая сводка, отдельные листы магазинов, детализация и компактный лист для печати.</p><div id="reportInfo"></div></section>
 <section id="people" class="card hide"><h2>Сотрудники</h2><h3>Пригласить нового сотрудника</h3>
 <p class="muted">На почту сотрудника придёт ссылка для входа в календарь.</p>
 <label class="muted">ФИО сотрудника</label><input id="inviteName" type="text" placeholder="Введите ФИО">
@@ -151,13 +161,16 @@ function drawPeople(){
  const vs=currentStaff();$('peopleList').innerHTML=vs.length?vs.map(p=>`<div class="entry"><b>${esc(p.full_name||'Без имени')}</b> <span class="muted">${esc(p.role==='admin'?'Администратор':'Сотрудник')}</span><div class="muted">${esc(storeName(p.store))}</div></div>`).join(''):'<p class="muted">В этом магазине пока нет сотрудников.</p>';
 }
 function getReportData(){
- const m=$('reportMonth').value||today().slice(0,7);
+ const from=$('reportFrom').value||today().slice(0,7)+'-01';
+ const to=$('reportTo').value||today();
  const storesAllowed=me?.role==='admin'?ACTIVE_STORES:ACTIVE_STORES.filter(s=>s===me?.store);
  const visibleStaff=staff.filter(p=>storesAllowed.includes(p.store));
- const monthRecords=records.filter(a=>a.absence_date.startsWith(m)&&visibleStaff.some(p=>p.id===a.employee_id));
+ const periodRecords=records.filter(a=>
+  a.absence_date>=from&&a.absence_date<=to&&visibleStaff.some(p=>p.id===a.employee_id)
+ );
  const stores=storesAllowed.map(store=>{
   const employees=visibleStaff.filter(p=>p.store===store).map(profile=>{
-   const items=monthRecords.filter(a=>a.employee_id===profile.id).sort((a,b)=>a.absence_date.localeCompare(b.absence_date));
+   const items=periodRecords.filter(a=>a.employee_id===profile.id).sort((a,b)=>a.absence_date.localeCompare(b.absence_date));
    const full=items.filter(a=>Number(a.day_fraction)===1).length;
    const half=items.filter(a=>Number(a.day_fraction)===.5).length;
    const days=items.reduce((sum,a)=>sum+Number(a.day_fraction||0),0);
@@ -165,7 +178,7 @@ function getReportData(){
   });
   return {store,employees,full:employees.reduce((n,e)=>n+e.full,0),half:employees.reduce((n,e)=>n+e.half,0),days:employees.reduce((n,e)=>n+e.days,0)};
  });
- return {m,stores};
+ return {from,to,period:`${from} — ${to}`,stores};
 }
 function drawReport(){
  const data=getReportData();let full=0,half=0,days=0;
@@ -177,7 +190,7 @@ function drawReport(){
   }).join('');
   return `<div class="report-store"><h3>${esc(storeName(s.store))}</h3><div class="muted">Полных дней: ${s.full} · Половинных дней: ${s.half} · Потеряно рабочих дней: ${s.days.toLocaleString('ru-RU')}</div>${list||'<p class="muted">Сотрудников пока нет.</p>'}</div>`;
  }).join('');
- $('reportInfo').innerHTML=`<h3>Сводка за ${esc(data.m)}</h3>${sections}<div class="report-total"><b>ОБЩИЙ ИТОГ</b><div>Полных дней: ${full}</div><div>Половинных дней: ${half}</div><b>Потеряно рабочих дней: ${days.toLocaleString('ru-RU')}</b></div>`;
+ $('reportInfo').innerHTML=`<h3>Сводка за ${esc(data.period)}</h3>${sections}<div class="report-total"><b>ОБЩИЙ ИТОГ</b><div>Полных дней: ${full}</div><div>Половинных дней: ${half}</div><b>Потеряно рабочих дней: ${days.toLocaleString('ru-RU')}</b></div>`;
 }
 
 /* Создание настоящей книги Excel из данных, доступных текущему пользователю */
@@ -210,10 +223,11 @@ async function exportExcel(){
  btn.disabled=true;btn.textContent='Формируем Excel...';
  try{
   const data=getReportData();
-  const wb=new ExcelJS.Workbook();wb.creator='REMOSTROY';wb.subject='Отчёт по отсутствиям';wb.title=`REMOSTROY ${data.m}`;
+  if(data.from>data.to)throw new Error('Дата начала периода не может быть позже даты окончания.');
+  const wb=new ExcelJS.Workbook();wb.creator='REMOSTROY';wb.subject='Отчёт по отсутствиям';wb.title=`REMOSTROY ${data.period}`;
   const summary=wb.addWorksheet('Сводка',{views:[{state:'frozen',ySplit:4}],pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0}});
   summary.columns=[{width:34},{width:24},{width:19},{width:22},{width:27}];
-  titleBlock(summary,'REMOSTROY — ОТЧЁТ ПО ОТСУТСТВИЯМ СОТРУДНИКОВ',`Период: ${data.m} · Сформировано: ${today()}`,5);
+  titleBlock(summary,'REMOSTROY — ОТЧЁТ ПО ОТСУТСТВИЯМ СОТРУДНИКОВ',`Период: ${data.period} · Сформировано: ${today()}`,5);
   summary.addRow([]);
   const total=data.stores.reduce((a,s)=>({staff:a.staff+s.employees.length,full:a.full+s.full,half:a.half+s.half,days:a.days+s.days}),{staff:0,full:0,half:0,days:0});
   headerStyle(summary.addRow(['ОБЩИЕ ПОКАЗАТЕЛИ','Сотрудников','Полных дней','Половинных дней','Потеряно рабочих дней']));
@@ -231,7 +245,7 @@ async function exportExcel(){
   for(const s of data.stores){
    const ws=wb.addWorksheet(s.store==='store_1'?'Магазин №1':'Магазин №2',{views:[{state:'frozen',ySplit:4}],pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0}});
    ws.columns=[{width:27},{width:16},{width:19},{width:23},{width:19},{width:48}];
-   titleBlock(ws,storeName(s.store),`Отчёт за ${data.m}`,6);ws.addRow([]);
+   titleBlock(ws,storeName(s.store),`Отчёт за ${data.period}`,6);ws.addRow([]);
    headerStyle(ws.addRow(['Сотрудник','Полных дней','Половинных дней','Потеряно рабочих дней','Записей','Даты и комментарии']));
    for(const e of s.employees){
     const details=e.items.map(a=>`${a.absence_date} — ${Number(a.day_fraction)===.5?'Половина дня':'Полный день'}${a.comment?' — '+a.comment:''}`).join('\n')||'Отсутствий нет';
@@ -245,7 +259,7 @@ async function exportExcel(){
 
   const detail=wb.addWorksheet('Детализация',{views:[{state:'frozen',ySplit:4}],pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0}});
   detail.columns=[{width:30},{width:26},{width:16},{width:20},{width:15},{width:18},{width:42}];
-  titleBlock(detail,'ДЕТАЛИЗАЦИЯ ОТСУТСТВИЙ',`Все записи за ${data.m}`,7);
+  titleBlock(detail,'ДЕТАЛИЗАЦИЯ ОТСУТСТВИЙ',`Все записи за ${data.period}`,7);
   headerStyle(detail.addRow(['Магазин','Сотрудник','Дата','Тип отсутствия','Доля дня','Потеряно дней','Комментарий']));
   let count=0;
   for(const s of data.stores)for(const e of s.employees)for(const a of e.items){
@@ -253,18 +267,43 @@ async function exportExcel(){
    const r=detail.addRow([storeName(s.store),e.profile.full_name||'Без имени',a.absence_date,f===.5?'Половина дня':'Полный день',f,f,a.comment||'']);
    count++;r.eachCell(c=>{c.alignment={vertical:'middle',wrapText:true};c.border={bottom:{style:'hair',color:{argb:'FFD4DCE5'}}};});
   }
-  if(!count)detail.addRow(['За выбранный месяц записей нет']);
+  if(!count)detail.addRow(['За выбранный период записей нет']);
   detail.getColumn(5).numFmt='0.0';detail.getColumn(6).numFmt='0.0';
+
+  // Компактный лист для печати: сводка по магазинам и сотрудникам
+  const printWs=wb.addWorksheet('Печать',{
+   pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:1},
+   properties:{defaultRowHeight:17}
+  });
+  printWs.columns=[{width:34},{width:25},{width:13},{width:15},{width:19}];
+  titleBlock(printWs,'REMOSTROY — ОТЧЁТ ДЛЯ ПЕЧАТИ',`Период: ${data.period} · Сформировано: ${today()}`,5);
+  printWs.addRow([]);
+  headerStyle(printWs.addRow(['Магазин / сотрудник','Сотрудник','Полных дней','Половинных дней','Потеряно рабочих дней']));
+  for(const s of data.stores){
+   const sh=printWs.addRow([storeName(s.store),'ИТОГ МАГАЗИНА',s.full,s.half,s.days]);
+   totalStyle(sh);
+   for(const e of s.employees){
+    printWs.addRow(['',e.profile.full_name||'Без имени',e.full,e.half,e.days]);
+   }
+  }
+  const pr=printWs.addRow(['ОБЩИЙ ИТОГ','',total.full,total.half,total.days]);
+  totalStyle(pr);
+  printWs.addRow([]);
+  const note=printWs.addRow(['Примечание: детализация дат и комментариев находится на листе «Детализация».']);
+  printWs.mergeCells(note.number,1,note.number,5);
+  note.getCell(1).font={name:'Aptos',italic:true,size:9,color:{argb:'FF697586'}};
+  printWs.getColumn(5).numFmt='0.0';
+
   for(const ws of wb.worksheets){ws.properties.defaultRowHeight=20;ws.pageSetup.margins={left:.25,right:.25,top:.5,bottom:.5,header:.2,footer:.2};}
   const buffer=await wb.xlsx.writeBuffer();
   const blob=new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
   const url=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=url;a.download=`REMOSTROY_Отчёт_${data.m}.xlsx`;document.body.appendChild(a);a.click();a.remove();
+  a.href=url;a.download=`REMOSTROY_Отчёт_${data.from}_${data.to}.xlsx`;document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),2000);
  }catch(e){console.error(e);alert('Не удалось сформировать Excel: '+(e.message||e));}
  finally{btn.disabled=false;btn.textContent='Скачать Excel (.xlsx)';}
 }
-$('reportMonth').value=today().slice(0,7);$('reportMonth').onchange=drawReport;$('export').onclick=exportExcel;
+$('reportFrom').value=today().slice(0,7)+'-01';$('reportTo').value=today();$('reportFrom').onchange=drawReport;$('reportTo').onchange=drawReport;$('export').onclick=exportExcel;$('printReport').onclick=()=>window.print();
 function tab(v){
  $('calendar').classList.toggle('hide',v!=='cal');$('report').classList.toggle('hide',v!=='report');$('people').classList.toggle('hide',v!=='people');
  $('tabCal').classList.toggle('on',v==='cal');$('tabReport').classList.toggle('on',v==='report');$('tabPeople').classList.toggle('on',v==='people');
