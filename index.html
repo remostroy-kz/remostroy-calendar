@@ -72,7 +72,7 @@ const SUPABASE_URL='https://ibkpiiebtremyferzivw.supabase.co';
 const SUPABASE_KEY='sb_publishable_sgtTyLc15fwiSq6DnThD9g_SQSW1La3';
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY),$=id=>document.getElementById(id);
 const STORE_NAMES={store_1:'Магазин №1 — Затаевича, 75/2',store_2:'Магазин №2 — Рыбная, 40/1',store_3:'Магазин №3 — пер. Хоровой, 19'};
-const ACTIVE_STORES=['store_1','store_2'];
+const ACTIVE_STORES = ['store_1','store_2','store_3'];
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Almaty',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 let user=null,me=null,staff=[],records=[],chosen='',editing=null,loading=false,selectedStore='store_1',month=new Date();month.setDate(1);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
